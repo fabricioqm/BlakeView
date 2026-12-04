@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="date_today">Hoy</string>
+    <string name="date_yesterday">Ayer</string>
+    <string name="select_section">Seleccionar sección</string>
+    <string name="open">Abrir</string>
+    <string name="select">Seleccionar</string>
+    <string name="video">Vídeo</string>
+    <string name="photo">Foto</string>
+
+    <string name="action_share">Compartir</string>
+    <string name="action_add_to_album">Añadir a álbum</string>
+    <string name="action_trash">Mover a la papelera</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_delete_permanently">Eliminar definitivamente</string>
+    <string name="action_more">Más opciones</string>
+    <string name="action_move">Mover a carpeta</string>
+    <string name="action_copy">Copiar a carpeta</string>
+    <string name="action_rename">Renombrar</string>
+    <string name="action_select_all">Seleccionar todo</string>
+    <string name="action_close_selection">Cancelar selección</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_undo">Deshacer</string>
+    <string name="action_create">Crear</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_open_with">Abrir con</string>
+    <string name="action_set_as">Establecer como</string>
+    <string name="action_info">Información</string>
+
+    <plurals name="selected_count">
+        <item quantity="one">%d seleccionado</item>
+        <item quantity="many">%d seleccionados</item>
+        <item quantity="other">%d seleccionados</item>
+    </plurals>
+    <plurals name="item_count">
+        <item quantity="one">%d elemento</item>
+        <item quantity="many">%d elementos</item>
+        <item quantity="other">%d elementos</item>
+    </plurals>
+
+    <plurals name="delete_trash_title">
+        <item quantity="one">¿Mover %d elemento a la papelera?</item>
+        <item quantity="many">¿Mover %d elementos a la papelera?</item>
+        <item quantity="other">¿Mover %d elementos a la papelera?</item>
+    </plurals>
+    <string name="delete_trash_text">Los archivos no se borran todavía: se ocultan en la papelera y puedes restaurarlos en cualquier momento antes de que termine su plazo.</string>
+    <plurals name="delete_permanent_title">
+        <item quantity="one">¿Eliminar %d elemento definitivamente?</item>
+        <item quantity="many">¿Eliminar %d elementos definitivamente?</item>
+        <item quantity="other">¿Eliminar %d elementos definitivamente?</item>
+    </plurals>
+    <string name="delete_permanent_text">Se borrarán del teléfono y no se podrán recuperar.</string>
+    <string name="delete_permanent_understood">Entiendo que no se podrán recuperar</string>
+
+    <string name="picker_move_title">Mover a…</string>
+    <string name="picker_copy_title">Copiar a…</string>
+    <string name="picker_new_folder">Nueva carpeta</string>
+    <string name="picker_new_folder_location">Ubicación</string>
+    <string name="picker_new_folder_hint">Android solo permite guardar fotos y vídeos dentro de estas carpetas principales. Las imágenes no se pueden guardar en Movies.</string>
+    <string name="picker_new_album">Nuevo álbum</string>
+    <string name="volume_internal">Memoria interna</string>
+    <string name="volume_sd">Tarjeta SD</string>
+
+    <string name="progress_copying">Copiando…</string>
+    <string name="progress_moving">Moviendo…</string>
+    <string name="progress_count">%1$d de %2$d</string>
+
+    <plurals name="event_trashed">
+        <item quantity="one">%d elemento movido a la papelera</item>
+        <item quantity="many">%d elementos movidos a la papelera</item>
+        <item quantity="other">%d elementos movidos a la papelera</item>
+    </plurals>
+    <plurals name="event_restored">
+        <item quantity="one">%d elemento restaurado</item>
+        <item quantity="many">%d elementos restaurados</item>
+        <item quantity="other">%d elementos restaurados</item>
+    </plurals>
+    <plurals name="event_deleted">
+        <item quantity="one">%d elemento eliminado definitivamente</item>
+        <item quantity="many">%d elementos eliminados definitivamente</item>
+        <item quantity="other">%d elementos eliminados definitivamente</item>
+    </plurals>
+    <plurals name="event_favorited">
+        <item quantity="one">%d elemento añadido a favoritos</item>
+        <item quantity="many">%d elementos añadidos a favoritos</item>
+        <item quantity="other">%d elementos añadidos a favoritos</item>
+    </plurals>
+    <plurals name="event_unfavorited">
+        <item quantity="one">%d elemento quitado de favoritos</item>
+        <item quantity="many">%d elementos quitados de favoritos</item>
+        <item quantity="other">%d elementos quitados de favoritos</item>
+    </plurals>
+    <plurals name="event_moved">
+        <item quantity="one">%1$d elemento movido a «%2$s»</item>
+        <item quantity="many">%1$d elementos movidos a «%2$s»</item>
+        <item quantity="other">%1$d elementos movidos a «%2$s»</item>
+    </plurals>
+    <plurals name="event_copied">
+        <item quantity="one">%1$d elemento copiado a «%2$s»</item>
+        <item quantity="many">%1$d elementos copiados a «%2$s»</item>
+        <item quantity="other">%1$d elementos copiados a «%2$s»</item>
+    </plurals>
+    <plurals name="event_failed_count">
+        <item quantity="one">%d con error</item>
+        <item quantity="many">%d con error</item>
+        <item quantity="other">%d con error</item>
+    </plurals>
+    <plurals name="event_added_to_album">
+        <item quantity="one">%1$d elemento añadido a «%2$s»</item>
+        <item quantity="many">%1$d elementos añadidos a «%2$s»</item>
+        <item quantity="other">%1$d elementos añadidos a «%2$s»</item>
+    </plurals>
+    <plurals name="event_removed_from_album">
+        <item quantity="one">%d elemento quitado del álbum</item>
+        <item quantity="many">%d elementos quitados del álbum</item>
+        <item quantity="other">%d elementos quitados del álbum</item>
+    </plurals>
+    <string name="event_renamed">Archivo renombrado</string>
+    <string name="event_declined">Operación cancelada: no se ha modificado nada</string>
+    <string name="event_failed">No se pudo completar la operación. %1$s</string>
+
+    <string name="error_name_empty">Escribe un nombre</string>
+    <string name="error_name_invalid_chars">No puede contener / \\ : * ? \" &lt; &gt; |</string>
+    <string name="error_name_too_long">El nombre es demasiado largo</string>
+    <string name="error_name_reserved">Ese nombre está reservado por el sistema</string>
+    <string name="error_name_exists">Ya existe un archivo con ese nombre en la carpeta</string>
+    <string name="error_album_exists">Ya existe un álbum con ese nombre</string>
+    <string name="error_rename_failed">No se pudo renombrar el archivo</string>
+    <string name="error_destination_not_allowed">Android no permite este tipo de archivo en esa carpeta</string>
+
+    <string name="limited_access_title">Acceso limitado</string>
+    <string name="limited_access_text">Solo has permitido ver algunas fotos. Para gestionar toda tu galería, permite el acceso a todas las fotos y vídeos.</string>
+    <string name="limited_access_action">Permitir todo</string>
+    <string name="open_settings">Ajustes</string>
+    <string name="indexing_progress">Indexando tu galería… %1$d de %2$d</string>
+
+    <string name="view_options">Opciones de vista</string>
+    <string name="sort_by">Ordenar por</string>
+    <string name="sort_date">Fecha</string>
+    <string name="sort_name">Nombre</string>
+    <string name="sort_size">Tamaño</string>
+    <string name="sort_type">Tipo</string>
+    <string name="sort_newest">Más recientes</string>
+    <string name="sort_oldest">Más antiguos</string>
+    <string name="sort_z_a">Z → A</string>
+    <string name="sort_a_z">A → Z</string>
+    <string name="sort_largest">Más grandes</string>
+    <string name="sort_smallest">Más pequeños</string>
+    <string name="sort_videos_first">Vídeos primero</string>
+    <string name="sort_photos_first">Fotos primero</string>
+    <string name="group_by">Agrupar por</string>
+    <string name="group_day">Día</string>
+    <string name="group_month">Mes</string>
+    <string name="group_year">Año</string>
+    <string name="group_none">Sin agrupar</string>
+    <string name="group_only_by_date">La agrupación solo se aplica al ordenar por fecha</string>
+    <string name="thumbnail_size">Columnas: %d</string>
+    <string name="pinch_hint">También puedes pellizcar la cuadrícula para cambiar el tamaño.</string>
+    <string name="view_options_action">Opciones de vista</string>
+    <string name="action_favorite_short">Favorito</string>
+    <string name="action_album_short">Álbum</string>
+    <string name="action_more_short">Más</string>
+</resources>

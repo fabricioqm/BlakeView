@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_hint">Buscar por nombre o carpeta</string>
+    <string name="search_clear">Borrar búsqueda</string>
+    <string name="search_types">Tipos</string>
+    <string name="search_recent_folders">Carpetas recientes</string>
+    <string name="search_tip">La búsqueda encuentra coincidencias en el nombre del archivo, el nombre de la carpeta y su ruta (por ejemplo «DCIM», «WhatsApp» o «2024»). Todo se busca en tu teléfono.</string>
+    <string name="search_no_results">Sin resultados para «%1$s»</string>
+    <string name="search_no_results_hint">Prueba con parte del nombre del archivo o de la carpeta.</string>
+    <plurals name="search_results">
+        <item quantity="one">%d resultado</item>
+        <item quantity="many">%d resultados</item>
+        <item quantity="other">%d resultados</item>
+    </plurals>
+    <string name="search_filter_all">Todo</string>
+    <string name="search_filter_photos">Fotos</string>
+    <string name="search_filter_videos">Vídeos</string>
+    <string name="search_filter_camera">Cámara</string>
+    <string name="search_filter_screenshots">Capturas</string>
+    <string name="search_filter_downloads">Descargas</string>
+    <string name="search_filter_messaging">Mensajería</string>
+    <string name="search_filter_gifs">GIF</string>
+    <string name="search_back">Volver</string>
+</resources>

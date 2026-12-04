@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="viewer_back">Volver</string>
+    <string name="viewer_restore">Restaurar</string>
+    <string name="video_play">Reproducir</string>
+    <string name="video_pause">Pausar</string>
+    <string name="video_mute">Silenciar</string>
+    <string name="video_unmute">Activar sonido</string>
+    <string name="info_modified">Modificado: %1$s</string>
+    <string name="info_internal_storage">Memoria interna</string>
+    <string name="info_sd_card">Tarjeta SD</string>
+    <string name="info_camera_unknown">Cámara desconocida</string>
+    <string name="info_flash_on">Con flash</string>
+    <string name="info_flash_off">Sin flash</string>
+    <string name="info_altitude">Altitud: %1$d m</string>
+    <string name="info_copy_coordinates">Copiar coordenadas</string>
+    <string name="info_copied">Coordenadas copiadas</string>
+    <string name="info_location_permission">Para ver la ubicación guardada en la foto, concede el permiso «Ubicación de multimedia» en los ajustes de la app.</string>
+    <string name="info_privacy_note">Estos datos se leen directamente del archivo en tu teléfono. No se envían a ningún sitio.</string>
+    <string name="video_back_10">Retroceder 10 segundos</string>
+    <string name="video_forward_10">Avanzar 10 segundos</string>
+    <string name="video_progress">Progreso del vídeo</string>
+    <string name="video_speed">Velocidad</string>
+    <string name="video_speed_hint">De 0,25× (cámara lenta) a 2,5×. El tono de la voz se mantiene. La velocidad elegida se aplica a todos los vídeos mientras el visor esté abierto.</string>
+    <string name="viewer_delete_forever_short">Eliminar</string>
+    <string name="video_error_title">No se puede reproducir este vídeo</string>
+    <string name="video_error_format">Ni este teléfono ni el decodificador integrado (FFmpeg) pueden decodificar el formato de este vídeo.</string>
+    <string name="video_error_damaged">El archivo está dañado o su formato de archivo no es compatible.</string>
+    <string name="video_error_unreadable">No se pudo leer el archivo.</string>
+    <string name="video_error_other">Se produjo un error al reproducirlo.</string>
+    <string name="video_no_audio">Sin sonido: el formato de audio no es compatible</string>
+    <string name="image_error_title">No se puede mostrar esta imagen</string>
+    <string name="image_error_text">El archivo está dañado o su formato no es compatible.</string>
+    <string name="media_open_in_other_app">Abrir con otra app</string>
+</resources>

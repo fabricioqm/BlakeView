@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BlakeView</string>
+    <string name="nav_gallery">Galería</string>
+    <string name="nav_folders">Carpetas</string>
+    <string name="nav_albums">Álbumes</string>
+    <string name="nav_tools">Herramientas</string>
+    <string name="external_unsupported">BlakeView no puede abrir este archivo</string>
+</resources>

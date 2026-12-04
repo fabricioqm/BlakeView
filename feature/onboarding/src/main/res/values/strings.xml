@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onb_welcome_title">Tu galería, solo tuya</string>
+    <string name="onb_welcome_text">BlakeView organiza las fotos y vídeos de tu teléfono sin depender de ningún servicio en la nube.</string>
+    <string name="onb_promise_offline" formatted="false">Funciona 100 % sin conexión: la app no tiene permiso de Internet</string>
+    <string name="onb_promise_no_cloud">Nada se sube, sincroniza ni envía a ningún servidor</string>
+    <string name="onb_promise_no_account">Sin cuentas, anuncios ni telemetría</string>
+    <string name="onb_promise_trash">Papelera propia para recuperar lo que borres por error</string>
+    <string name="onb_start">Empezar</string>
+    <string name="onb_access_title">Acceso a tus fotos y vídeos</string>
+    <string name="onb_access_text">Para mostrar tu galería, Android necesita que permitas el acceso a fotos y vídeos. También se pide «Ubicación de multimedia» para poder mostrar dónde se tomó cada foto (la app nunca usa tu ubicación actual).</string>
+    <string name="onb_access_denied">Sin este permiso la galería no puede mostrar nada. Puedes concederlo en los ajustes de la app: Permisos → Fotos y vídeos → Permitir todo.</string>
+    <string name="onb_allow">Permitir acceso</string>
+    <string name="onb_open_settings">Abrir ajustes</string>
+    <string name="onb_retry">Volver a intentarlo</string>
+    <string name="onb_manage_title">Gestión de multimedia (recomendado)</string>
+    <string name="onb_manage_text">Sin este acceso especial, Android muestra un diálogo de confirmación cada vez que mueves, renombras, marcas como favorito o envías algo a la papelera. Con él, las operaciones son directas. Puedes cambiarlo cuando quieras en Ajustes.</string>
+    <string name="onb_manage_grant">Conceder en Ajustes</string>
+    <string name="onb_not_now">Ahora no</string>
+</resources>

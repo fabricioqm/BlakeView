@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="albums_title">Álbumes</string>
+    <string name="collections">Colecciones</string>
+    <string name="my_albums">Mis álbumes</string>
+    <string name="new_album">Nuevo</string>
+    <string name="albums_empty">Crea álbumes para agrupar fotos de distintas carpetas. Los álbumes no copian ni mueven archivos: solo los organizan.</string>
+    <string name="folder_sort_recent">Más recientes</string>
+    <string name="folder_sort_name">Nombre</string>
+    <string name="folder_sort_size">Tamaño</string>
+    <string name="folder_sort_count">Número de elementos</string>
+    <string name="collection_favorites">Favoritos</string>
+    <string name="collection_videos">Vídeos</string>
+    <string name="collection_camera">Cámara</string>
+    <string name="collection_screenshots">Capturas</string>
+    <string name="collection_downloads">Descargas</string>
+    <string name="collection_messaging">Mensajería</string>
+    <string name="collection_gifs">GIF</string>
+    <string name="collection_trash">Papelera</string>
+    <string name="collection_empty">No hay nada aquí todavía</string>
+    <string name="album_empty_hint">Selecciona fotos en cualquier pantalla y pulsa «Añadir a álbum».</string>
+    <string name="back">Volver</string>
+    <string name="rename_album">Renombrar álbum</string>
+    <string name="delete_album">Eliminar álbum</string>
+    <string name="delete_album_title">¿Eliminar el álbum «%1$s»?</string>
+    <string name="delete_album_text">Solo se elimina la agrupación. Las fotos y vídeos siguen en tu teléfono.</string>
+    <string name="remove_from_album">Quitar del álbum</string>
+    <string name="use_as_cover">Usar como portada</string>
+    <string name="rename_folder">Renombrar carpeta</string>
+    <string name="rename_folder_hint">Todos los archivos se moverán a la carpeta con el nuevo nombre.</string>
+    <string name="delete_folder">Eliminar contenido</string>
+    <string name="delete_folder_title">¿Eliminar el contenido de «%1$s»?</string>
+    <plurals name="delete_folder_text_trash">
+        <item quantity="one">%1$d elemento se moverá a la papelera y podrás restaurarlo.</item>
+        <item quantity="many">Los %1$d elementos se moverán a la papelera y podrás restaurarlos.</item>
+        <item quantity="other">Los %1$d elementos se moverán a la papelera y podrás restaurarlos.</item>
+    </plurals>
+    <plurals name="delete_folder_text_permanent">
+        <item quantity="one">La papelera está desactivada: %1$d elemento se eliminará definitivamente.</item>
+        <item quantity="many">La papelera está desactivada: los %1$d elementos se eliminarán definitivamente.</item>
+        <item quantity="other">La papelera está desactivada: los %1$d elementos se eliminarán definitivamente.</item>
+    </plurals>
+    <string name="folders_title">Carpetas</string>
+    <plurals name="folders_stats">
+        <item quantity="one">%1$d carpeta · %2$s</item>
+        <item quantity="many">%1$d carpetas · %2$s</item>
+        <item quantity="other">%1$d carpetas · %2$s</item>
+    </plurals>
+    <string name="folders_view_list">Ver como lista</string>
+    <string name="folders_view_grid">Ver como cuadrícula</string>
+    <string name="folders_empty">No hay carpetas con fotos o vídeos</string>
+    <string name="search">Buscar</string>
+    <plurals name="albums_stats">
+        <item quantity="one">%d álbum propio</item>
+        <item quantity="many">%d álbumes propios</item>
+        <item quantity="other">%d álbumes propios</item>
+    </plurals>
+</resources>

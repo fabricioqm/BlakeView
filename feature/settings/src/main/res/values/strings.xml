@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_back">Volver</string>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="settings_dynamic_color">Colores dinámicos</string>
+    <string name="settings_dynamic_color_sub">Usa los colores de tu fondo de pantalla</string>
+    <string name="settings_pure_black">Negro puro</string>
+    <string name="settings_pure_black_sub">Fondo totalmente negro en modo oscuro (ahorra batería en pantallas OLED)</string>
+
+    <string name="settings_trash">Papelera</string>
+    <string name="settings_trash_enabled">Usar papelera</string>
+    <string name="settings_trash_enabled_on">Al eliminar, los archivos van a la papelera y se pueden restaurar</string>
+    <string name="settings_trash_enabled_off">Desactivada: al eliminar, los archivos se borran definitivamente (con doble confirmación)</string>
+    <string name="settings_auto_delete">Eliminación automática</string>
+    <plurals name="settings_auto_delete_on">
+        <item quantity="one">Se eliminan definitivamente tras %d día en la papelera</item>
+        <item quantity="many">Se eliminan definitivamente tras %d días en la papelera</item>
+        <item quantity="other">Se eliminan definitivamente tras %d días en la papelera</item>
+    </plurals>
+    <string name="settings_auto_delete_off">Desactivada: la app nunca borra la papelera por su cuenta</string>
+    <plurals name="settings_days">
+        <item quantity="one">%d día</item>
+        <item quantity="many">%d días</item>
+        <item quantity="other">%d días</item>
+    </plurals>
+    <string name="settings_trash_note">Importante: Android elimina los archivos de su papelera a los 30 días como máximo, aunque la eliminación automática de la app esté desactivada. Es un límite del sistema que ninguna app puede ampliar.</string>
+    <string name="settings_trash_manage_note">Para que la limpieza antes de 30 días sea automática, concede «Gestión de multimedia» más abajo. Sin ese permiso, la papelera te avisará de los elementos caducados para que confirmes su eliminación.</string>
+
+    <string name="settings_permissions">Permisos</string>
+    <string name="perm_media">Fotos y vídeos</string>
+    <string name="perm_media_full">Acceso completo</string>
+    <string name="perm_media_partial">Acceso limitado a algunas fotos</string>
+    <string name="perm_media_none">Sin acceso</string>
+    <string name="perm_location">Ubicación guardada en las fotos</string>
+    <string name="perm_location_on">Se muestran las coordenadas GPS que contiene cada foto</string>
+    <string name="perm_location_off">Android oculta las coordenadas de las fotos. No es tu ubicación actual.</string>
+    <string name="perm_manage">Gestión de multimedia</string>
+    <string name="perm_manage_on">Concedido: mover, renombrar y borrar sin diálogos de confirmación</string>
+    <string name="perm_manage_off">Android pedirá confirmación en cada operación</string>
+    <string name="perm_manage_action">Gestionar</string>
+
+    <string name="settings_privacy">Privacidad</string>
+    <string name="privacy_network_ok">Verificado: la app no tiene permiso de Internet ni de red. Android bloquea cualquier conexión.</string>
+    <string name="privacy_network_bad">Atención: la app solicita permisos de red.</string>
+    <string name="privacy_no_account">Sin cuentas, registro ni inicio de sesión</string>
+    <string name="privacy_no_tracking">Sin anuncios, analíticas ni telemetría</string>
+    <string name="privacy_no_backup">Los datos de la app (álbumes, ajustes) no se copian a la nube</string>
+    <string name="privacy_share">Solo se comparte un archivo cuando tú pulsas «Compartir»</string>
+    <string name="privacy_no_copies">Las miniaturas son las del sistema: no se crean copias de tus fotos</string>
+
+    <string name="settings_about">Acerca de</string>
+    <string name="about_app">BlakeView %1$s</string>
+    <string name="about_text">Galería local y privada. Funciona sin conexión.</string>
+</resources>

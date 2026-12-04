@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Back card (stack effect) -->
+    <path
+        android:fillColor="#5BFFFFFF"
+        android:pathData="M38,32h36a6,6 0,0 1,6 6v30h-4V38a2,2 0,0 0,-2 -2H38z" />
+    <!-- Front photo frame -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M34,40h34a6,6 0,0 1,6 6v28a6,6 0,0 1,-6 6H34a6,6 0,0 1,-6 -6V46a6,6 0,0 1,6 -6z" />
+    <!-- Mountains -->
+    <path
+        android:fillColor="#FF1F3A5F"
+        android:pathData="M33,74l11,-14l7,8l6,-6l11,12z" />
+    <!-- Sun -->
+    <path
+        android:fillColor="#FFF2B544"
+        android:pathData="M61,53m-4.5,0a4.5,4.5 0,1 1,9 0a4.5,4.5 0,1 1,-9 0" />
+</vector>

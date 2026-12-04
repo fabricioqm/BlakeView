@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Volver</string>
+    <string name="library_title">Herramientas</string>
+    <string name="library_subtitle">Tus fotos y vídeos ocupan %1$s</string>
+    <string name="library_trash_sub">Restaurar o eliminar definitivamente</string>
+    <string name="library_favorites_sub">Lo que has marcado con ♥</string>
+    <string name="library_privacy_title" formatted="false">100 % local y privado</string>
+    <string name="library_privacy_text">Esta app no tiene permiso de Internet: tus fotos, vídeos y datos nunca salen del teléfono. Sin cuentas, sin anuncios, sin telemetría.</string>
+    <string name="library_manage">Gestionar</string>
+    <string name="library_tools">Herramientas</string>
+    <string name="library_trash">Papelera</string>
+    <string name="library_favorites">Favoritos</string>
+    <string name="library_duplicates_sub">Copias idénticas que puedes liberar</string>
+    <string name="library_large_sub">Ordenados de mayor a menor</string>
+    <string name="library_storage_sub">Espacio libre en el teléfono</string>
+    <string name="library_settings">Ajustes</string>
+    <string name="library_settings_sub">Apariencia, papelera, permisos y privacidad</string>
+
+    <string name="large_files_title">Archivos más pesados</string>
+    <string name="large_files_total">%1$s en total</string>
+    <string name="large_files_selected">Seleccionado: %1$s</string>
+    <string name="filter_all">Todo</string>
+    <string name="filter_photos">Fotos</string>
+    <string name="filter_videos">Vídeos</string>
+
+    <string name="duplicates_title">Duplicados</string>
+    <string name="duplicates_explanation">Se comparan los archivos por su contenido exacto (no por el nombre): primero el tamaño, después una huella rápida y por último una huella SHA‑256 completa. Todo se calcula en tu teléfono.</string>
+    <string name="duplicates_scan">Buscar duplicados</string>
+    <string name="duplicates_rescan">Volver a analizar</string>
+    <string name="duplicates_cancel">Detener</string>
+    <string name="duplicates_phase_quick">Comparando archivos del mismo tamaño…</string>
+    <string name="duplicates_phase_full">Verificando contenido idéntico…</string>
+    <string name="duplicates_progress">%1$d de %2$d</string>
+    <plurals name="duplicates_summary">
+        <item quantity="one">%1$d grupo de duplicados · %2$s recuperables</item>
+        <item quantity="many">%1$d grupos de duplicados · %2$s recuperables</item>
+        <item quantity="other">%1$d grupos de duplicados · %2$s recuperables</item>
+    </plurals>
+    <plurals name="duplicates_group_title">
+        <item quantity="one">%1$d copia · %2$s cada una</item>
+        <item quantity="many">%1$d copias · %2$s cada una</item>
+        <item quantity="other">%1$d copias · %2$s cada una</item>
+    </plurals>
+    <string name="duplicates_select_extra">Seleccionar copias sobrantes</string>
+    <string name="duplicates_select">Seleccionar</string>
+    <string name="duplicates_none_title">No hay duplicados</string>
+    <string name="duplicates_none_text">No se han encontrado archivos con contenido idéntico.</string>
+
+    <string name="storage_title">Almacenamiento</string>
+    <string name="storage_used_of">%1$s usados de %2$s · %3$s libres</string>
+    <string name="storage_media_title">Fotos y vídeos · %1$s</string>
+    <string name="storage_by_origin">Por origen</string>
+    <string name="storage_see_largest">Ver los archivos más pesados</string>
+    <string name="category_camera">Cámara</string>
+    <string name="category_screenshots">Capturas de pantalla</string>
+    <string name="category_screen_recordings">Grabaciones de pantalla</string>
+    <string name="category_downloads">Descargas</string>
+    <string name="category_messaging">Mensajería</string>
+    <string name="category_other">Otras carpetas</string>
+</resources>

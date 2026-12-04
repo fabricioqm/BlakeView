@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trash_title">Papelera</string>
+    <string name="trash_back">Volver</string>
+    <string name="trash_restore">Restaurar</string>
+    <string name="trash_delete">Eliminar</string>
+    <string name="trash_restore_all">Restaurar todo</string>
+    <string name="trash_empty">Vaciar papelera</string>
+    <string name="trash_today">Borrado hoy</string>
+    <string name="trash_empty_title">La papelera está vacía</string>
+    <string name="trash_empty_text">Lo que elimines aparecerá aquí y podrás restaurarlo.</string>
+    <string name="trash_how_title">Cómo funciona la papelera</string>
+    <string name="trash_how_text">Los archivos no se borran al instante: Android los oculta en su carpeta original y no ocupan espacio extra. Puedes restaurarlos en cualquier momento. Se eliminan definitivamente %1$s. Si desinstalas la app, siguen siendo recuperables desde la papelera de Android hasta que se cumpla su plazo.</string>
+    <string name="trash_period_system">a los 30 días (límite de Android)</string>
+    <plurals name="trash_period_days">
+        <item quantity="one">tras %d día</item>
+        <item quantity="many">tras %d días</item>
+        <item quantity="other">tras %d días</item>
+    </plurals>
+    <string name="trash_disabled_warning">La papelera está desactivada en Ajustes: lo que elimines a partir de ahora se borrará definitivamente.</string>
+    <plurals name="trash_days_left">
+        <item quantity="one">Queda %d día</item>
+        <item quantity="many">Quedan %d días</item>
+        <item quantity="other">Quedan %d días</item>
+    </plurals>
+    <plurals name="trash_days_in">
+        <item quantity="one">Hace %d día</item>
+        <item quantity="many">Hace %d días</item>
+        <item quantity="other">Hace %d días</item>
+    </plurals>
+    <plurals name="trash_expired">
+        <item quantity="one">%d elemento ha superado el plazo de la papelera y está pendiente de eliminar.</item>
+        <item quantity="many">%d elementos han superado el plazo de la papelera y están pendientes de eliminar.</item>
+        <item quantity="other">%d elementos han superado el plazo de la papelera y están pendientes de eliminar.</item>
+    </plurals>
+    <string name="trash_purge_now">Eliminar ahora</string>
+    <plurals name="trash_restore_all_text">
+        <item quantity="one">%d elemento volverá a su carpeta original.</item>
+        <item quantity="many">Los %d elementos volverán a sus carpetas originales.</item>
+        <item quantity="other">Los %d elementos volverán a sus carpetas originales.</item>
+    </plurals>
+</resources>

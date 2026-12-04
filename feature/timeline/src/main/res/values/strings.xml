@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="timeline_title">Galería</string>
+    <string name="timeline_search">Buscar</string>
+    <string name="timeline_empty_title">No hay fotos ni vídeos</string>
+    <string name="timeline_empty_text">Cuando hagas fotos o descargues imágenes aparecerán aquí automáticamente.</string>
+    <string name="timeline_empty_filter">No hay elementos de este tipo</string>
+    <string name="filter_all">Todo</string>
+    <string name="filter_photos">Fotos</string>
+    <string name="filter_videos">Vídeos</string>
+    <string name="filter_camera">Cámara</string>
+    <string name="filter_screenshots">Capturas</string>
+    <string name="filter_downloads">Descargas</string>
+    <string name="filter_messaging">Mensajería</string>
+    <string name="filter_gifs">GIF</string>
+</resources>
