@@ -1,0 +1,14 @@
+.gradle/
+.idea/
+.kotlin/
+build/
+local.properties
+*.iml
+*.aab
+*.jks
+*.keystore
+/dist/*.apk
+*.apk
+keystore.properties
+# Pictures given as a reference or as raw material: they may contain other people's logos.
+/references/

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_back">Volver</string>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="settings_dynamic_color">Colores dinámicos</string>
+    <string name="settings_dynamic_color_sub">Usa los colores de tu fondo de pantalla</string>
+    <string name="settings_pure_black">Negro puro</string>
+    <string name="settings_pure_black_sub">Fondo totalmente negro en modo oscuro (ahorra batería en pantallas OLED)</string>
+
+    <string name="settings_background">Fondo de la Galería</string>
+    <string name="background_none">Sin fondo</string>
+    <string name="background_fixed">Fijo</string>
+    <string name="background_random">Aleatorio</string>
+    <string name="background_none_hint">Solo tus fotos, sin ninguna imagen detrás</string>
+    <string name="background_fixed_hint">Elige la imagen que se verá siempre</string>
+    <string name="background_random_hint">Marca las que pueden salir · %1$d de %2$d</string>
+    <string name="background_last_hint">Tiene que quedar al menos una marcada</string>
+    <string name="background_interval">Cuándo cambia</string>
+    <string name="background_on_open">Al abrir la app</string>
+    <string name="background_timed">Cada cierto tiempo</string>
+    <string name="background_every">Cada</string>
+    <string name="background_amount">Cantidad de tiempo</string>
+    <string name="background_less">Menos tiempo</string>
+    <string name="background_more">Más tiempo</string>
+    <plurals name="unit_seconds">
+        <item quantity="one">segundo</item>
+        <item quantity="many">segundos</item>
+        <item quantity="other">segundos</item>
+    </plurals>
+    <plurals name="unit_minutes">
+        <item quantity="one">minuto</item>
+        <item quantity="many">minutos</item>
+        <item quantity="other">minutos</item>
+    </plurals>
+    <plurals name="unit_hours">
+        <item quantity="one">hora</item>
+        <item quantity="many">horas</item>
+        <item quantity="other">horas</item>
+    </plurals>
+    <plurals name="unit_days">
+        <item quantity="one">día</item>
+        <item quantity="many">días</item>
+        <item quantity="other">días</item>
+    </plurals>
+    <string name="picture_photographer">Fotógrafa</string>
+    <string name="picture_editor">Editora</string>
+    <string name="picture_fire">Fuego</string>
+    <string name="picture_cyber">Ciber</string>
+    <string name="picture_pastel">Pastel</string>
+    <string name="picture_explorer">Exploradora</string>
+
+    <string name="settings_permissions">Permisos</string>
+    <string name="perm_media">Fotos y vídeos</string>
+    <string name="perm_media_full">Acceso completo</string>
+    <string name="perm_media_partial">Acceso limitado a algunas fotos</string>
+    <string name="perm_media_none">Sin acceso</string>
+    <string name="perm_location">Ubicación guardada en las fotos</string>
+    <string name="perm_location_on">Se muestran las coordenadas GPS que contiene cada foto</string>
+    <string name="perm_location_off">Android oculta las coordenadas de las fotos. No es tu ubicación actual.</string>
+    <string name="perm_manage">Gestión de multimedia</string>
+    <string name="perm_manage_on">Concedido: Android no pide confirmación al mover, renombrar o borrar. Al eliminar, BlakeView siempre pregunta antes</string>
+    <string name="perm_manage_off">Android pedirá confirmación en cada operación</string>
+    <string name="perm_manage_action">Gestionar</string>
+
+    <string name="settings_privacy">Privacidad</string>
+    <string name="privacy_network_ok">Verificado: la app no tiene permiso de Internet ni de red. Android bloquea cualquier conexión.</string>
+    <string name="privacy_network_bad">Atención: la app solicita permisos de red.</string>
+    <string name="privacy_no_account">Sin cuentas, registro ni inicio de sesión</string>
+    <string name="privacy_no_tracking">Sin anuncios, analíticas ni telemetría</string>
+    <string name="privacy_no_backup">Los datos de la app (álbumes, ajustes) no se copian a la nube</string>
+    <string name="privacy_share">Solo se comparte un archivo cuando tú pulsas «Compartir»</string>
+    <string name="privacy_no_copies">Las miniaturas son las del sistema: no se crean copias de tus fotos</string>
+
+    <string name="settings_about">Acerca de</string>
+    <string name="about_app">BlakeView %1$s</string>
+    <string name="about_text">Galería local y privada. Funciona sin conexión.</string>
+</resources>
