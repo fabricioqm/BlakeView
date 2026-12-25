@@ -7,6 +7,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -51,6 +55,18 @@ val LocalChromeController = staticCompositionLocalOf { ChromeController() }
  * (0 on screens where the dock is not shown).
  */
 val LocalDockClearance = compositionLocalOf { 0.dp }
+
+/**
+ * Snackbars for a Scaffold on a screen with the floating dock ([dockShown]). The dock is drawn over the
+ * screens and Scaffold knows nothing about it, so a plain SnackbarHost would show its messages behind it.
+ */
+@Composable
+fun DockSnackbarHost(state: SnackbarHostState, dockShown: Boolean = true) {
+    // Scaffold already leaves room for Android's navigation bar, which the clearance includes.
+    val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val dock = if (dockShown) (LocalDockClearance.current - navigationBar).coerceAtLeast(0.dp) else 0.dp
+    SnackbarHost(state, Modifier.padding(bottom = dock))
+}
 
 @Composable
 fun HideNavigationWhile(hidden: Boolean) {
@@ -118,7 +134,7 @@ fun MediaBrowserScaffold(
                     )
                 }
             },
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = { DockSnackbarHost(snackbarHostState, dockShown = !selecting) },
             containerColor = if (background == null) MaterialTheme.colorScheme.background else Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onBackground,
         ) { padding ->

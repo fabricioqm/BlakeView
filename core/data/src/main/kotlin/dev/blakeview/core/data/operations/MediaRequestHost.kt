@@ -23,7 +23,12 @@ class MediaRequestHost {
     val pending: StateFlow<Pending?> = _pending.asStateFlow()
 
     private val mutex = Mutex()
-    private var nextId = 1L
+
+    /**
+     * Never repeated, not even after Android kills and restores the app: the UI remembers the last id
+     * it launched and would take a new request with the same id for one already on screen.
+     */
+    private var nextId = System.nanoTime()
     private var deferred: CompletableDeferred<Boolean>? = null
 
     /** Returns true if the user (or the system) approved the request. */
@@ -40,9 +45,12 @@ class MediaRequestHost {
     }
 
     /** Launches several requests in order, stopping at the first one that is declined. */
-    suspend fun launchAll(senders: List<IntentSender>): Boolean {
-        for (sender in senders) if (!launch(sender)) return false
-        return true
+    suspend fun launchAll(senders: List<IntentSender>): Boolean = launchCounting(senders) == senders.size
+
+    /** Like [launchAll], but returns how many were approved: those have already been carried out. */
+    suspend fun launchCounting(senders: List<IntentSender>): Int {
+        senders.forEachIndexed { index, sender -> if (!launch(sender)) return index }
+        return senders.size
     }
 
     fun onResult(id: Long, approved: Boolean) {

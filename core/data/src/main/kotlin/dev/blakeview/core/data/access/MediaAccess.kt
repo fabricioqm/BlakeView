@@ -65,6 +65,10 @@ object MediaAccess {
     fun canManageMedia(context: Context): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && MediaStore.canManageMedia(context)
 
+    /** Whether Android deletes what the app asks for without a question of its own (same rules as Android's). */
+    fun deletesSilently(context: Context): Boolean =
+        canManageMedia(context) && accessLevel(context) == AccessLevel.FULL
+
     @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
     fun isManageMediaSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,8 +66,8 @@ fun rememberMediaActionsUiState(): MediaActionsUiState = remember { MediaActions
 
 /**
  * Wires a [MediaBrowserViewModel] to the UI: launches Android's confirmation requests, shows the
- * result of each action as a snackbar, the progress of long copies /
- * moves and the dialogs of [MediaActionsUiState].
+ * result of each action as a snackbar, the progress of long copies, moves and deletions, the result of
+ * a deletion that did not finish and the dialogs of [MediaActionsUiState].
  */
 @Composable
 fun MediaActionsLayer(
@@ -80,13 +81,24 @@ fun MediaActionsLayer(
     LaunchedEffect(viewModel) {
         viewModel.actions.events.collect { event ->
             val message = event.message(resources) ?: return@collect
-            snackbarHostState.showSnackbar(message)
+            val long = event is ActionEvent.Deleted && event.count > 1
+            snackbarHostState.showSnackbar(message, duration = if (long) SnackbarDuration.Long else SnackbarDuration.Short)
         }
     }
 
     val progress by viewModel.actions.progress.collectAsStateWithLifecycle()
     progress?.takeIf { it.kind == OperationProgress.Kind.COPY || it.kind == OperationProgress.Kind.MOVE }?.let {
         ProgressDialog(it)
+    }
+    DeleteProgressLayer(progress)
+
+    val deleteSummary by viewModel.actions.deleteSummary.collectAsStateWithLifecycle()
+    deleteSummary?.let { summary ->
+        DeleteSummaryDialog(
+            summary = summary,
+            onRetry = { viewModel.delete(summary.remaining) },
+            onClose = viewModel.actions::dismissDeleteSummary,
+        )
     }
 
     when (val dialog = uiState.dialog) {

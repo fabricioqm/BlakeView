@@ -1,17 +1,21 @@
 package dev.blakeview.core.data.operations
 
+import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.content.IntentSender
 import android.net.Uri
+import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.MediaStore.MediaColumns
 import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.blakeview.core.data.access.MediaAccess
 import dev.blakeview.core.data.di.IoDispatcher
 import dev.blakeview.core.data.mediastore.MediaStoreSource
 import dev.blakeview.core.data.sync.MediaIndexer
 import dev.blakeview.core.database.dao.MediaDao
+import dev.blakeview.core.model.DeleteBatches
 import dev.blakeview.core.model.FileNames
 import dev.blakeview.core.model.FolderDestination
 import dev.blakeview.core.model.MediaItem
@@ -59,8 +63,11 @@ class MediaWriter @Inject constructor(
 
     // region System requests (must be launched from the UI through MediaRequestHost)
 
-    fun deleteRequests(items: List<MediaItem>): List<IntentSender> =
-        items.uris().chunked(REQUEST_CHUNK).map { MediaStore.createDeleteRequest(resolver, it).intentSender }
+    /** One single request: [items] must not be more than [REQUEST_CHUNK]. See [stillThere] for its real result. */
+    fun deleteRequest(items: List<MediaItem>): IntentSender =
+        MediaStore.createDeleteRequest(resolver, items.uris()).intentSender
+
+    fun deletesSilently(): Boolean = MediaAccess.deletesSilently(context)
 
     fun favoriteRequests(items: List<MediaItem>, favorite: Boolean): List<IntentSender> =
         items.uris().chunked(REQUEST_CHUNK).map {
@@ -74,6 +81,27 @@ class MediaWriter @Inject constructor(
     // endregion
 
     // region Bookkeeping after an approved request
+
+    /**
+     * Which of [items] still exist, or null if Android cannot tell. Its answer to a delete request is
+     * not enough: it says "approved" even if some file could not be deleted, and "cancelled" when
+     * its window was recreated halfway although the files are gone.
+     */
+    suspend fun stillThere(items: List<MediaItem>): Set<Long>? = withContext(io) {
+        runCatching {
+            val found = HashSet<Long>()
+            items.chunked(REQUEST_CHUNK).forEach { chunk ->
+                val args = Bundle().apply {
+                    putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "${MediaColumns._ID} IN (${chunk.joinToString(",") { "${it.id}" }})")
+                    putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_EXCLUDE)
+                }
+                val files = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)
+                val cursor = checkNotNull(resolver.query(files, arrayOf(MediaColumns._ID), args, null))
+                cursor.use { while (it.moveToNext()) found += it.getLong(0) }
+            }
+            found
+        }.getOrNull()
+    }
 
     suspend fun afterDeleted(items: List<MediaItem>) {
         val ids = items.map { it.id }
@@ -218,8 +246,8 @@ class MediaWriter @Inject constructor(
 
     private fun List<MediaItem>.uris(): List<Uri> = map { it.uri.toUri() }
 
-    private companion object {
+    internal companion object {
         /** Keeps each request's binder transaction small. */
-        const val REQUEST_CHUNK = 400
+        const val REQUEST_CHUNK = DeleteBatches.LARGE
     }
 }

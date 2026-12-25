@@ -24,8 +24,15 @@ class DeleteConfirmDialogTest {
     private var deleted = 0
     private var dismissed = 0
 
-    private fun show(count: Int) = rule.setContent {
-        BlakeViewTheme { DeleteConfirmDialog(count, onConfirm = { deleted++ }, onDismiss = { dismissed++ }) }
+    private fun show(count: Int, questions: Int = 1) = rule.setContent {
+        BlakeViewTheme { DeleteConfirmDialog(count, onConfirm = { deleted++ }, onDismiss = { dismissed++ }, questions = questions) }
+    }
+
+    @Test
+    fun warnsWhenAndroidWillAskSeveralTimes() {
+        show(1_200, questions = 3)
+        rule.onNodeWithText("Android te pedirá permiso 3 veces, una por cada parte: acéptalas todas para que se borre todo.").assertExists()
+        rule.onNodeWithText("Para que no pregunte, activa «Gestión de multimedia» en Herramientas › Ajustes.").assertExists()
     }
 
     @Test

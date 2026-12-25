@@ -1,4 +1,5 @@
 import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.variant.BuiltArtifactsLoader
 import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -114,6 +115,33 @@ abstract class VerifyOfflineTask : DefaultTask() {
     }
 }
 
+/**
+ * Leaves the APK ready to install in dist/BlakeView-<version>.apk. Building the same version again
+ * replaces it, so that file is always the latest build; the ones of other versions are kept.
+ */
+abstract class DistApkTask : DefaultTask() {
+    @get:InputFiles
+    abstract val apkFolder: DirectoryProperty
+
+    @get:Internal
+    abstract val loader: Property<BuiltArtifactsLoader>
+
+    @get:Input
+    abstract val version: Property<String>
+
+    @get:Internal
+    abstract val distDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val apk = loader.get().load(apkFolder.get())?.elements?.singleOrNull()?.outputFile
+            ?: throw GradleException("No se encuentra la APK en ${apkFolder.get().asFile}")
+        val target = distDir.get().asFile.resolve("BlakeView-${version.get()}.apk")
+        File(apk).copyTo(target, overwrite = true)
+        logger.lifecycle("APK lista para instalar: $target")
+    }
+}
+
 androidComponents {
     onVariants { variant ->
         val cap = variant.name.replaceFirstChar { it.uppercase() }
@@ -130,6 +158,18 @@ androidComponents {
         }
         tasks.matching { it.name == "assemble$cap" || it.name == "bundle$cap" }
             .configureEach { dependsOn(verify) }
+
+        if (variant.buildType == "release") {
+            val dist = tasks.register<DistApkTask>("dist$cap") {
+                // Only an APK that passed the offline check gets there.
+                dependsOn(verify)
+                apkFolder.set(variant.artifacts.get(SingleArtifact.APK))
+                loader.set(variant.artifacts.getBuiltArtifactsLoader())
+                version.set(variant.outputs.single().versionName)
+                distDir.set(rootProject.layout.projectDirectory.dir("dist"))
+            }
+            tasks.matching { it.name == "assemble$cap" }.configureEach { dependsOn(dist) }
+        }
     }
 }
 
@@ -138,8 +178,8 @@ android {
 
     defaultConfig {
         applicationId = "dev.blakeview"
-        versionCode = 14
-        versionName = "1.0.0"
+        versionCode = 15
+        versionName = "1.1.0"
         // The bundled FFmpeg decoders are native code: keep only real phone CPUs (64 and 32-bit ARM).
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")

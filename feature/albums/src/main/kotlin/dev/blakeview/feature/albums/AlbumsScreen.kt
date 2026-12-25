@@ -37,7 +37,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -73,6 +72,7 @@ import dev.blakeview.core.model.MediaThumb
 import dev.blakeview.core.ui.actions.NameDialog
 import dev.blakeview.core.ui.actions.nameErrorMessage
 import dev.blakeview.core.ui.image.MediaThumbnail
+import dev.blakeview.core.ui.scaffold.DockSnackbarHost
 import dev.blakeview.core.ui.scaffold.LocalDockClearance
 import dev.blakeview.core.ui.R as UiR
 
@@ -119,7 +119,7 @@ fun AlbumsScreen(
                 scrollBehavior = scrollBehavior,
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { DockSnackbarHost(snackbar) },
     ) { padding ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(156.dp),

@@ -88,6 +88,10 @@ BlakeView **no tiene papelera**: lo que se elimina se borra del teléfono al mom
 siempre pregunta antes, y si son varios archivos (o una carpeta entera) hay que marcar además una casilla. Los archivos que
 otra app haya enviado a la papelera de Android no aparecen en BlakeView.
 
+Mientras borra varios archivos muestra una barra, cuántos lleva y el tiempo que falta. Si algo lo detiene, dice cuántos se
+borraron y cuántos siguen en el teléfono, y permite borrar los que faltan. Los números salen de comprobar los archivos, no de
+la respuesta de Android, que a veces dice «cancelado» cuando ya los ha borrado.
+
 ## Privacidad (garantizada por la arquitectura)
 
 - **Sin permiso de Internet ni de red**. Se eliminan explícitamente del manifiesto (`tools:node="remove"`), así que Android
@@ -162,8 +166,11 @@ build-logic        plugins de convención de Gradle
   (WMV/ASF, algunos AVI, M2TS…); y (4) si el sonido sigue sin poder decodificarse, el vídeo se reproduce sin sonido
   y se muestra un aviso. Si nada de esto funciona, aparece el motivo y un botón «Abrir con otra app». Las fotos que no
   se pueden decodificar también muestran ese botón.
-- **Borrar**: `MediaStore.createDeleteRequest`, sin pasar por la papelera de Android. La tabla `trash_entries` y la columna
-  `isTrashed` de Room ya no se usan; siguen ahí para que la base de datos no cambie de versión y se conserven los álbumes.
+- **Borrar**: `MediaStore.createDeleteRequest`, sin pasar por la papelera de Android. Va por partes y después de cada una se
+  consulta qué archivos quedan. Con «Gestión de multimedia» las partes son pequeñas (de 10 a 100, según la velocidad del
+  teléfono) para que el contador avance; sin ella son de 400, porque cada parte es una pregunta de Android. La tabla
+  `trash_entries` y la columna `isTrashed` de Room ya no se usan; siguen ahí para que la base de datos no cambie de versión y
+  se conserven los álbumes.
 - **Mover / renombrar**: se actualiza `RELATIVE_PATH` / `DISPLAY_NAME`, sin copiar. **Copiar** escribe una sola copia
   "pendiente", la compara con el original y la borra si falla o no coincide.
 - **Álbumes**: virtuales (en Room). No mueven ni duplican archivos. **Carpetas**: reales.
@@ -174,7 +181,7 @@ build-logic        plugins de convención de Gradle
 Requiere el JDK de Android Studio (`JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"`).
 
 ```bash
-./gradlew :app:assembleRelease          # APK optimizada (R8) en app/build/outputs/apk/release
+./gradlew :app:assembleRelease          # APK optimizada (R8), lista para instalar en dist/BlakeView-<versión>.apk
 ./gradlew :core:model:test :core:database:testDebugUnitTest :core:data:testDebugUnitTest \
   :core:ui:testDebugUnitTest :feature:viewer:testDebugUnitTest :feature:timeline:testDebugUnitTest
 ./gradlew :app:lintRelease
@@ -188,8 +195,8 @@ Al cambiar la versión de una librería hay que registrar sus huellas nuevas, y 
   :core:ui:testDebugUnitTest :feature:viewer:testDebugUnitTest :feature:timeline:testDebugUnitTest
 ```
 
-Pruebas: 103 automáticas. Cubren toques y pulsaciones largas reales sobre la cuadrícula, reglas de dominio, todas las
-consultas SQL sobre Room, sincronización incremental con MediaStore simulado, borrado definitivo (con su confirmación) y peticiones
+Pruebas: 123 automáticas. Cubren toques y pulsaciones largas reales sobre la cuadrícula, reglas de dominio, todas las
+consultas SQL sobre Room, sincronización incremental con MediaStore simulado, borrado definitivo (con su confirmación, su progreso y su resultado si se interrumpe) y peticiones
 al sistema, y cuándo cambia el fondo de la Galería. Incluyen una prueba de regresión que comprueba que las acciones sobre la selección (borrar, compartir, seleccionar todo…) reciben
 los elementos aunque ninguna pantalla observe la lista. En el editor comprueban que la vista previa coincide con el
 vídeo guardado, el giro y el espejo, el recorte con proporción fija, los límites del corte, los pasos por fotograma, los
@@ -205,7 +212,7 @@ de subtítulos, las copias incompletas o alteradas y las direcciones que se rech
 
 - Lo borrado no se puede recuperar: no hay papelera.
 - Sin «Gestión de multimedia», Android pide además su propia confirmación en cada borrado, movimiento, renombrado o
-  favorito.
+  favorito. Al borrar más de 400 archivos la pide una vez por cada 400, y el contador avanza de 400 en 400.
 - Android solo permite fotos en `DCIM/` y `Pictures/`, y vídeos en `DCIM/`, `Pictures/` y `Movies/`.
 - Mover entre memoria interna y tarjeta SD equivale a copiar y después borrar el original (con confirmación).
 - La búsqueda es por nombre, carpeta y ruta. No hay búsqueda por ciudad: requeriría una base de lugares integrada.

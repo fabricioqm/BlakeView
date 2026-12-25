@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -57,6 +58,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.blakeview.core.data.access.MediaAccess
 import dev.blakeview.core.designsystem.component.ChoiceChip
 import dev.blakeview.core.designsystem.component.accentCheckboxColors
 import dev.blakeview.core.model.Album
@@ -82,7 +84,8 @@ fun nameErrorMessage(resources: Resources, error: NameError): String = resources
 /**
  * Confirmation before deleting. There is no trash, so this is the only chance to step back: it says
  * the files cannot be recovered and, for more than one, it also requires ticking a box (a whole
- * selection is easier to delete by mistake than the photo on screen).
+ * selection is easier to delete by mistake than the photo on screen). It also warns when Android will
+ * ask several times ([questions]), or the second one looks like a mistake and gets cancelled.
  */
 @Composable
 fun DeleteConfirmDialog(
@@ -91,6 +94,7 @@ fun DeleteConfirmDialog(
     onDismiss: () -> Unit,
     title: String = pluralStringResource(R.plurals.delete_permanent_title, count, count),
     text: String = stringResource(R.string.delete_permanent_text),
+    questions: Int = LocalContext.current.let { remember(it, count) { androidQuestions(it, count) } },
 ) {
     val needsTick = count > 1
     var understood by rememberSaveable { mutableStateOf(false) }
@@ -102,6 +106,14 @@ fun DeleteConfirmDialog(
         text = {
             Column {
                 Text(text)
+                if (questions > 1) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(pluralStringResource(R.plurals.delete_permanent_questions, questions, questions))
+                    if (MediaAccess.isManageMediaSupported()) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(stringResource(R.string.delete_permanent_manage))
+                    }
+                }
                 if (needsTick) {
                     Spacer(Modifier.height(12.dp))
                     Row(

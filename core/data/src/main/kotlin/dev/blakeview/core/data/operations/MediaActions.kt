@@ -1,12 +1,16 @@
 package dev.blakeview.core.data.operations
 
+import android.os.SystemClock
 import dev.blakeview.core.data.repository.AlbumNameResult
 import dev.blakeview.core.data.repository.AlbumRepository
+import dev.blakeview.core.model.DeleteBatches
 import dev.blakeview.core.model.FolderDestination
 import dev.blakeview.core.model.MediaItem
+import dev.blakeview.core.model.RemainingTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -32,8 +36,31 @@ sealed interface ActionEvent {
     data class Failed(val message: String?) : ActionEvent
 }
 
-data class OperationProgress(val kind: Kind, val done: Int, val total: Int) {
+data class OperationProgress(
+    val kind: Kind,
+    val done: Int,
+    val total: Int,
+    /** Estimated time left, or null while it is unknown. Only when deleting. */
+    val leftMs: Long? = null,
+    /** Android is asking the user for permission; null when it does not ask. Only when deleting. */
+    val question: Question? = null,
+    /** The files are done; the gallery is being brought up to date. */
+    val finishing: Boolean = false,
+) {
     enum class Kind { MOVE, COPY, DELETE, FAVORITE, RENAME }
+
+    data class Question(val number: Int, val of: Int)
+}
+
+/** What really happened when a deletion did not finish. Shown until the user closes it. */
+data class DeleteSummary(
+    val deleted: Int,
+    /** Files that are still on the phone, untouched. */
+    val remaining: List<MediaItem>,
+    /** Android (or the user, in Android's window) stopped it; otherwise some files could not be deleted. */
+    val cancelled: Boolean,
+) {
+    val total: Int get() = deleted + remaining.size
 }
 
 /**
@@ -52,6 +79,10 @@ class MediaActions @Inject constructor(
     private val _progress = MutableStateFlow<OperationProgress?>(null)
     val progress: StateFlow<OperationProgress?> = _progress.asStateFlow()
 
+    private val _deleteSummary = MutableStateFlow<DeleteSummary?>(null)
+    val deleteSummary: StateFlow<DeleteSummary?> = _deleteSummary.asStateFlow()
+    private var summaryWatch: Job? = null
+
     private lateinit var scope: CoroutineScope
 
     fun attach(scope: CoroutineScope) {
@@ -59,22 +90,143 @@ class MediaActions @Inject constructor(
     }
 
     /** Deletes for good: there is no trash. The UI must ask for confirmation first. */
-    fun delete(items: List<MediaItem>): Job = run(OperationProgress.Kind.DELETE, items.size) {
-        if (requests.launchAll(writer.deleteRequests(items))) {
-            writer.afterDeleted(items)
-            _events.emit(ActionEvent.Deleted(items.size))
-        } else {
-            _events.emit(ActionEvent.Declined)
+    fun delete(items: List<MediaItem>): Job {
+        dismissDeleteSummary()
+        return run(OperationProgress.Kind.DELETE, items.size) {
+            val result = deleteChecked(items, OperationProgress.Kind.DELETE)
+            when {
+                result.remaining.isEmpty() -> _events.emit(ActionEvent.Deleted(result.deleted))
+                items.size == 1 && result.cancelled -> _events.emit(ActionEvent.Declined)
+                else -> {
+                    _deleteSummary.value = result
+                    summaryWatch = scope.launch { keepSummaryTrue() }
+                }
+            }
         }
+    }
+
+    fun dismissDeleteSummary() {
+        summaryWatch?.cancel()
+        _deleteSummary.value = null
+    }
+
+    /** Android may still be deleting a large request after "cancelled": corrects the summary on screen. */
+    private suspend fun keepSummaryTrue() {
+        repeat(SUMMARY_CHECKS) {
+            delay(SUMMARY_CHECK_MS)
+            val shown = _deleteSummary.value ?: return
+            val there = writer.stillThere(shown.remaining) ?: return
+            val (left, gone) = shown.remaining.partition { it.id in there }
+            if (gone.isEmpty()) return@repeat
+            val deleted = shown.deleted + gone.size
+            _deleteSummary.value = if (left.isEmpty()) null else shown.copy(deleted = deleted, remaining = left)
+            forget(gone)
+            if (left.isEmpty()) {
+                _events.emit(ActionEvent.Deleted(deleted))
+                return
+            }
+        }
+    }
+
+    /**
+     * Deletes [items] in several requests and reports what is really gone, checked in MediaStore after
+     * each one, whatever Android answers (see [MediaWriter.stillThere]).
+     */
+    private suspend fun deleteChecked(items: List<MediaItem>, kind: OperationProgress.Kind): DeleteSummary {
+        val silent = writer.deletesSilently()
+        val batches = DeleteBatches(silent)
+        val time = RemainingTime()
+        val deleted = ArrayList<MediaItem>(items.size)
+        val refused = ArrayList<MediaItem>()
+        var pending = items
+        var question = 1
+        var retries = 0
+        var cancelled = false
+
+        while (pending.isNotEmpty() && !cancelled) {
+            _progress.value = OperationProgress(
+                kind = kind,
+                done = deleted.size,
+                total = items.size,
+                leftMs = time.estimate(pending.size),
+                question = if (silent) null else OperationProgress.Question(question, DeleteBatches.questions(items.size)),
+            )
+            val batch = pending.take(batches.size)
+            val startedAt = SystemClock.elapsedRealtime()
+            val approved = approve(batch)
+            val elapsed = SystemClock.elapsedRealtime() - startedAt
+            val there = remainingOf(batch, approved)
+            val (left, gone) = batch.partition { it.id in there }
+            deleted += gone
+            pending = pending.drop(batch.size)
+            when {
+                approved || left.isEmpty() -> {
+                    refused += left
+                    retries = 0
+                    question++
+                    batches.finished(elapsed)
+                    if (silent) time.record(gone.size, SystemClock.elapsedRealtime() - startedAt)
+                }
+                // Android asked nothing (it answered at once), so this is not the user changing their mind.
+                silent && elapsed < DeleteBatches.TOO_SLOW_MS && retries < MAX_RETRIES -> {
+                    retries++
+                    pending = left + pending
+                    delay(RETRY_DELAY_MS)
+                }
+                else -> {
+                    cancelled = true
+                    pending = left + pending
+                }
+            }
+        }
+
+        if (deleted.isNotEmpty()) {
+            _progress.value = OperationProgress(kind, deleted.size, items.size, finishing = true)
+            forget(deleted)
+        }
+        return DeleteSummary(deleted.size, refused + pending, cancelled)
+    }
+
+    /** The files are already gone: a problem updating the gallery must not be reported as a failed deletion. */
+    private suspend fun forget(deleted: List<MediaItem>) = try {
+        writer.afterDeleted(deleted)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        // The next sync, automatic when files change, puts it right.
+    }
+
+    /** An error while asking counts as "no": what was deleted before it must still be reported. */
+    private suspend fun approve(batch: List<MediaItem>): Boolean = try {
+        requests.launch(writer.deleteRequest(batch))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
+    }
+
+    /** Ids of [batch] still on the phone. If Android cannot tell, its answer is all there is. */
+    private suspend fun remainingOf(batch: List<MediaItem>, approved: Boolean): Set<Long> {
+        val fallback = if (approved) emptySet() else batch.mapTo(HashSet()) { it.id }
+        var there = writer.stillThere(batch) ?: return fallback
+        // After a "cancelled", Android may still be finishing.
+        var checks = 0
+        while (!approved && there.size == batch.size && checks++ < LATE_CHECKS) {
+            delay(LATE_CHECK_MS)
+            there = writer.stillThere(batch) ?: return fallback
+        }
+        return there
     }
 
     fun setFavorite(items: List<MediaItem>, favorite: Boolean): Job {
         val toChange = items.filter { it.isFavorite != favorite }
         return run(OperationProgress.Kind.FAVORITE, toChange.size) {
             if (toChange.isEmpty()) return@run
-            if (requests.launchAll(writer.favoriteRequests(toChange, favorite))) {
+            val approved = requests.launchCounting(writer.favoriteRequests(toChange, favorite))
+            if (approved > 0) {
                 writer.afterChanged()
-                _events.emit(ActionEvent.FavoriteChanged(toChange.size, favorite))
+                val changed = minOf(approved * MediaWriter.REQUEST_CHUNK, toChange.size)
+                _events.emit(ActionEvent.FavoriteChanged(changed, favorite))
             } else {
                 _events.emit(ActionEvent.Declined)
             }
@@ -93,9 +245,7 @@ class MediaActions @Inject constructor(
             val report = writer.move(items, destination) { done ->
                 _progress.value = OperationProgress(OperationProgress.Kind.MOVE, done, items.size)
             }
-            if (report.toDelete.isNotEmpty() && requests.launchAll(writer.deleteRequests(report.toDelete))) {
-                writer.afterDeleted(report.toDelete)
-            }
+            if (report.toDelete.isNotEmpty()) deleteChecked(report.toDelete, OperationProgress.Kind.MOVE)
             _events.emit(ActionEvent.Moved(report, destination))
         }
 
@@ -146,5 +296,14 @@ class MediaActions @Inject constructor(
         } finally {
             _progress.value = null
         }
+    }
+
+    private companion object {
+        const val MAX_RETRIES = 2
+        const val RETRY_DELAY_MS = 500L
+        const val LATE_CHECKS = 2
+        const val LATE_CHECK_MS = 300L
+        const val SUMMARY_CHECKS = 15
+        const val SUMMARY_CHECK_MS = 2_000L
     }
 }

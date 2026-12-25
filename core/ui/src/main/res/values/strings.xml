@@ -43,6 +43,24 @@
     </plurals>
     <string name="delete_permanent_text">BlakeView no tiene papelera: se borra del teléfono al momento y no se puede recuperar.</string>
     <string name="delete_permanent_understood">Entiendo que no se podrán recuperar</string>
+    <plurals name="delete_permanent_questions">
+        <item quantity="one">Android te pedirá permiso %d vez.</item>
+        <item quantity="many">Android te pedirá permiso %d veces, una por cada parte: acéptalas todas para que se borre todo.</item>
+        <item quantity="other">Android te pedirá permiso %d veces, una por cada parte: acéptalas todas para que se borre todo.</item>
+    </plurals>
+    <string name="delete_permanent_manage">Para que no pregunte, activa «Gestión de multimedia» en Herramientas › Ajustes.</string>
+    <string name="delete_summary_none">No se ha borrado nada</string>
+    <string name="delete_summary_some">Se han borrado %1$d de %2$d</string>
+    <string name="delete_summary_stopped">El borrado se canceló antes de terminar.</string>
+    <string name="delete_summary_refused">Android no ha podido borrar algunos archivos.</string>
+    <plurals name="delete_summary_left">
+        <item quantity="one">Queda %d elemento en tu teléfono, sin cambios.</item>
+        <item quantity="many">Quedan %d elementos en tu teléfono, sin cambios.</item>
+        <item quantity="other">Quedan %d elementos en tu teléfono, sin cambios.</item>
+    </plurals>
+    <string name="delete_summary_continue">Borrar los que faltan</string>
+    <string name="delete_summary_retry">Volver a intentarlo</string>
+    <string name="action_close">Cerrar</string>
 
     <string name="picker_move_title">Mover a…</string>
     <string name="picker_copy_title">Copiar a…</string>
@@ -56,6 +74,24 @@
     <string name="progress_copying">Copiando…</string>
     <string name="progress_moving">Moviendo…</string>
     <string name="progress_count">%1$d de %2$d</string>
+    <string name="progress_deleting">Eliminando…</string>
+    <string name="progress_count_percent">%1$d de %2$d · %3$d %%</string>
+    <string name="progress_estimating">Calculando el tiempo que falta…</string>
+    <string name="progress_left_moment">Quedan unos segundos</string>
+    <plurals name="progress_left_seconds">
+        <item quantity="one">Queda alrededor de %d segundo</item>
+        <item quantity="many">Quedan unos %d segundos</item>
+        <item quantity="other">Quedan unos %d segundos</item>
+    </plurals>
+    <plurals name="progress_left_minutes">
+        <item quantity="one">Queda alrededor de %d minuto</item>
+        <item quantity="many">Quedan unos %d minutos</item>
+        <item quantity="other">Quedan unos %d minutos</item>
+    </plurals>
+    <string name="progress_asking">Android te pide permiso: acéptalo para borrar</string>
+    <string name="progress_asking_part">Android te pide permiso (parte %1$d de %2$d): acéptalo para seguir</string>
+    <string name="progress_finishing">Actualizando la galería…</string>
+    <string name="progress_keep_open">Mantén BlakeView abierto hasta que termine.</string>
 
     <plurals name="event_deleted">
         <item quantity="one">%d elemento eliminado definitivamente</item>
