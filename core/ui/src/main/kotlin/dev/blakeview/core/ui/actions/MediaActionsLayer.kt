@@ -45,7 +45,9 @@ import dev.blakeview.core.data.operations.OperationReport
 import dev.blakeview.core.data.operations.RenameResult
 import dev.blakeview.core.data.repository.AlbumNameResult
 import dev.blakeview.core.model.MediaItem
+import dev.blakeview.core.model.info
 import dev.blakeview.core.ui.R
+import dev.blakeview.core.ui.info.MediaInfoSheet
 
 /** Dialog currently open for a media action. */
 sealed interface ActionDialog {
@@ -54,6 +56,7 @@ sealed interface ActionDialog {
     data class Copy(val items: List<MediaItem>) : ActionDialog
     data class AddToAlbum(val items: List<MediaItem>) : ActionDialog
     data class Rename(val item: MediaItem) : ActionDialog
+    data class Info(val item: MediaItem) : ActionDialog
 }
 
 @Stable
@@ -129,6 +132,10 @@ fun MediaActionsLayer(
         is ActionDialog.Rename -> RenameDialog(
             item = dialog.item,
             onConfirm = { viewModel.rename(dialog.item, it); uiState.dialog = null },
+            onDismiss = { uiState.dialog = null },
+        )
+        is ActionDialog.Info -> MediaInfoSheet(
+            info = remember(dialog.item) { dialog.item.info() },
             onDismiss = { uiState.dialog = null },
         )
     }

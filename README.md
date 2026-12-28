@@ -92,6 +92,13 @@ Mientras borra varios archivos muestra una barra, cuántos lleva y el tiempo que
 borraron y cuántos siguen en el teléfono, y permite borrar los que faltan. Los números salen de comprobar los archivos, no de
 la respuesta de Android, que a veces dice «cancelado» cuando ya los ha borrado.
 
+## Información del archivo
+
+El panel «Información» muestra el peso exacto, el origen (cámara, WhatsApp, descargas…), el tipo, la carpeta, las fechas, la
+resolución, el color, los datos de la cámara y la ubicación; en los vídeos, también el códec, los cuadros por segundo, la
+tasa de bits y el sonido. Se abre desde el visor, desde «Más» con un archivo seleccionado y con los archivos que envían otras
+apps. Si el archivo no guarda un dato, el panel lo dice.
+
 ## Privacidad (garantizada por la arquitectura)
 
 - **Sin permiso de Internet ni de red**. Se eliminan explícitamente del manifiesto (`tools:node="remove"`), así que Android
@@ -195,7 +202,7 @@ Al cambiar la versión de una librería hay que registrar sus huellas nuevas, y 
   :core:ui:testDebugUnitTest :feature:viewer:testDebugUnitTest :feature:timeline:testDebugUnitTest
 ```
 
-Pruebas: 123 automáticas. Cubren toques y pulsaciones largas reales sobre la cuadrícula, reglas de dominio, todas las
+Pruebas: 136 automáticas. Cubren toques y pulsaciones largas reales sobre la cuadrícula, reglas de dominio, todas las
 consultas SQL sobre Room, sincronización incremental con MediaStore simulado, borrado definitivo (con su confirmación, su progreso y su resultado si se interrumpe) y peticiones
 al sistema, y cuándo cambia el fondo de la Galería. Incluyen una prueba de regresión que comprueba que las acciones sobre la selección (borrar, compartir, seleccionar todo…) reciben
 los elementos aunque ninguna pantalla observe la lista. En el editor comprueban que la vista previa coincide con el

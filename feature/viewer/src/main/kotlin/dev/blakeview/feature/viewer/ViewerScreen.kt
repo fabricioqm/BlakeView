@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import dev.blakeview.core.ui.actions.CapsuleAction
+import dev.blakeview.core.ui.actions.CapsuleRow
 import dev.blakeview.core.ui.image.MediaThumbnail
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -88,6 +89,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.blakeview.core.designsystem.theme.BlakeViewTheme
 import dev.blakeview.core.model.MediaItem
+import dev.blakeview.core.model.info
 import dev.blakeview.core.ui.actions.ActionDialog
 import dev.blakeview.core.ui.actions.MediaActionsLayer
 import dev.blakeview.core.ui.actions.openWith
@@ -95,6 +97,7 @@ import dev.blakeview.core.ui.actions.rememberMediaActionsUiState
 import dev.blakeview.core.ui.actions.setAs
 import dev.blakeview.core.ui.actions.shareMedia
 import dev.blakeview.core.ui.format.Formats
+import dev.blakeview.core.ui.info.MediaInfoSheet
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import dev.blakeview.core.ui.R as UiR
@@ -232,16 +235,7 @@ private fun ViewerContent(viewModel: ViewerViewModel, onBack: () -> Unit, onEdit
         )
     }
 
-    if (showInfo) {
-        val details by viewModel.details.collectAsStateWithLifecycle()
-        LaunchedEffect(current.id) { viewModel.loadDetails(current) }
-        InfoSheet(
-            item = current,
-            details = details?.takeIf { it.first == current.id }?.second,
-            onDismiss = { showInfo = false },
-        )
-    }
-
+    if (showInfo) MediaInfoSheet(current.info(), onDismiss = { showInfo = false })
 }
 
 /** Swipe up/down (when not zoomed) to close the viewer. */
@@ -393,7 +387,7 @@ private fun ViewerBottomBar(
             contentColor = Color.White,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
-            Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+            CapsuleRow(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
                 CapsuleAction(Icons.Outlined.Share, stringResource(UiR.string.action_share), tint = Color.White, onClick = onShare)
                 if (onEdit != null) {
                     CapsuleAction(Icons.Outlined.Tune, stringResource(R.string.viewer_edit), tint = Color.White, onClick = onEdit)

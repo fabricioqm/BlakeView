@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,9 +38,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import dev.blakeview.core.designsystem.theme.BlakeViewTheme
 import dev.blakeview.core.model.ExternalMedia
+import dev.blakeview.core.model.info
 import dev.blakeview.core.ui.actions.openUriWith
 import dev.blakeview.core.ui.actions.shareUri
 import dev.blakeview.core.ui.format.rememberSizeFormatter
+import dev.blakeview.core.ui.info.MediaInfoSheet
 import dev.blakeview.core.ui.R as UiR
 
 /**
@@ -54,6 +57,7 @@ fun ExternalMediaScreen(media: ExternalMedia.Standalone, onBack: () -> Unit) {
         val context = LocalContext.current
         val uri = remember(media.uri) { media.uri.toUri() }
         var chromeVisible by rememberSaveable { mutableStateOf(true) }
+        var showInfo by rememberSaveable { mutableStateOf(false) }
         val openWith = { openUriWith(context, uri, media.mimeType) }
         ImmersiveMode(chromeVisible)
 
@@ -90,11 +94,13 @@ fun ExternalMediaScreen(media: ExternalMedia.Standalone, onBack: () -> Unit) {
                 ExternalTopBar(
                     media = media,
                     onBack = onBack,
+                    onInfo = { showInfo = true },
                     onShare = { shareUri(context, uri, media.mimeType) },
                     onOpenWith = openWith,
                 )
             }
         }
+        if (showInfo) MediaInfoSheet(remember(media) { media.info() }, onDismiss = { showInfo = false })
     }
 }
 
@@ -102,6 +108,7 @@ fun ExternalMediaScreen(media: ExternalMedia.Standalone, onBack: () -> Unit) {
 private fun ExternalTopBar(
     media: ExternalMedia.Standalone,
     onBack: () -> Unit,
+    onInfo: () -> Unit,
     onShare: () -> Unit,
     onOpenWith: () -> Unit,
 ) {
@@ -132,6 +139,8 @@ private fun ExternalTopBar(
                 )
             }
         }
+        GlassButton(Icons.Outlined.Info, stringResource(UiR.string.action_info), onInfo)
+        Spacer(Modifier.width(8.dp))
         GlassButton(Icons.Outlined.Share, stringResource(UiR.string.action_share), onShare)
         Spacer(Modifier.width(8.dp))
         GlassButton(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(UiR.string.action_open_with), onOpenWith)

@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.blakeview.android.library)
     alias(libs.plugins.blakeview.android.compose)
+    alias(libs.plugins.blakeview.hilt)
 }
 
 android {
@@ -15,6 +16,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.hilt.lifecycle.viewmodel.compose)
     api(libs.coil.compose)
     implementation(libs.coil.gif)
     implementation(libs.kotlinx.coroutines.android)

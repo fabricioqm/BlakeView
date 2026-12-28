@@ -18,6 +18,28 @@ class MediaClassifierTest {
         assertEquals(MediaCategory.MESSAGING, MediaClassifier.categorize("Pictures/Telegram/", "x.jpg"))
         assertEquals(MediaCategory.OTHER, MediaClassifier.categorize("Pictures/Viajes/", "x.jpg"))
     }
+
+    @Test
+    fun `finds the app a file came from`() {
+        fun origin(path: String, name: String = "x.jpg") = MediaClassifier.originApp(path, name)
+        assertEquals("WhatsApp", origin("Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images/"))
+        assertEquals("WhatsApp Business", origin("Android/media/com.whatsapp.w4b/WhatsApp Business/Media/"))
+        assertEquals("Telegram", origin("Pictures/Telegram/"))
+        assertEquals("BlakeView", origin("Movies/BlakeView/"))
+        assertEquals("WhatsApp", origin("com.whatsapp.provider.media"))
+        assertEquals("Messenger", origin("com.facebook.orca"))
+        assertEquals("Telegram", origin("org.telegram.messenger"))
+        assertEquals("WhatsApp", origin("Pictures/Viajes/", "IMG-20251224-WA0007.jpg"))
+        assertEquals("WhatsApp", origin("", "VID-20251224-WA0007(1).mp4"))
+        assertNull(origin("DCIM/Camera/", "IMG_20251224_101112.jpg"))
+    }
+
+    @Test
+    fun `names the usual codecs and leaves the rest readable`() {
+        assertEquals("H.265 (HEVC)", CodecNames.of("video/hevc"))
+        assertEquals("AAC", CodecNames.of("audio/mp4a-latm"))
+        assertEquals("MS-WMV", CodecNames.of("video/x-ms-wmv"))
+    }
 }
 
 class FileNamesTest {

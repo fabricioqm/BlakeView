@@ -1,15 +1,16 @@
 package dev.blakeview.core.ui.actions
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.Close
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DriveFileRenameOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LibraryAdd
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.SelectAll
@@ -39,9 +41,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.blakeview.core.designsystem.component.HeaderButton
 import dev.blakeview.core.ui.R
 
@@ -100,10 +105,7 @@ fun SelectionActionsBar(
             shadowElevation = 12.dp,
             modifier = Modifier.widthIn(max = 520.dp),
         ) {
-            Row(
-                Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
+            CapsuleRow(Modifier.padding(horizontal = 6.dp, vertical = 6.dp)) {
                 CapsuleAction(Icons.Outlined.Share, stringResource(R.string.action_share), onClick = onShare)
                 CapsuleAction(Icons.Outlined.FavoriteBorder, stringResource(R.string.action_favorite_short)) {
                     viewModel.toggleFavorite(selected())
@@ -118,7 +120,7 @@ fun SelectionActionsBar(
                 ) {
                     uiState.dialog = ActionDialog.Delete(selected())
                 }
-                Box {
+                Box(propagateMinConstraints = true) {
                     CapsuleAction(Icons.Outlined.MoreHoriz, stringResource(R.string.action_more_short)) { menuOpen = true }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
@@ -133,6 +135,11 @@ fun SelectionActionsBar(
                         )
                         val single = selected().singleOrNull()
                         if (single != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_info)) },
+                                leadingIcon = { Icon(Icons.Outlined.Info, null) },
+                                onClick = { menuOpen = false; uiState.dialog = ActionDialog.Info(single) },
+                            )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.action_rename)) },
                                 leadingIcon = { Icon(Icons.Outlined.DriveFileRenameOutline, null) },
@@ -153,6 +160,27 @@ fun SelectionActionsBar(
     }
 }
 
+/**
+ * Actions side by side. If they do not all fit (narrow screen, large text) every one gives up some
+ * width and its label shrinks; a plain Row would leave the last ones without space to be seen or touched.
+ */
+@Composable
+fun CapsuleRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier) { actions, constraints ->
+        val natural = actions.map { it.maxIntrinsicWidth(constraints.maxHeight) }
+        val scale = (constraints.maxWidth / natural.sum().coerceAtLeast(1).toFloat()).coerceAtMost(1f)
+        val placed = actions.mapIndexed { index, action ->
+            action.measure(Constraints(maxHeight = constraints.maxHeight).copyFixedWidth((natural[index] * scale).toInt()))
+        }
+        layout(placed.sumOf { it.width }, placed.maxOfOrNull { it.height } ?: 0) {
+            var x = 0
+            placed.forEach { it.placeRelative(x, 0); x += it.width }
+        }
+    }
+}
+
+private fun Constraints.copyFixedWidth(width: Int) = copy(minWidth = width, maxWidth = width)
+
 @Composable
 fun CapsuleAction(
     icon: ImageVector,
@@ -166,12 +194,14 @@ fun CapsuleAction(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+            val style = MaterialTheme.typography.labelSmall
             Text(
                 label,
-                style = MaterialTheme.typography.labelSmall,
+                style = style,
                 color = tint,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = style.fontSize),
             )
         }
     }

@@ -4,25 +4,20 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dev.blakeview.core.data.details.MediaDetailsLoader
 import dev.blakeview.core.data.operations.MediaActions
 import dev.blakeview.core.data.repository.AlbumRepository
 import dev.blakeview.core.data.repository.MediaRepository
 import dev.blakeview.core.data.settings.SettingsRepository
-import dev.blakeview.core.model.MediaDetails
 import dev.blakeview.core.model.MediaItem
 import dev.blakeview.core.model.MediaSource
 import dev.blakeview.core.ui.actions.MediaBrowserViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -33,7 +28,6 @@ class ViewerViewModel @Inject constructor(
     mediaRepository: MediaRepository,
     albumRepository: AlbumRepository,
     settingsRepository: SettingsRepository,
-    private val detailsLoader: MediaDetailsLoader,
 ) : MediaBrowserViewModel(actions, mediaRepository, albumRepository) {
 
     private val route = savedStateHandle.toRoute<ViewerRoute>()
@@ -49,12 +43,4 @@ class ViewerViewModel @Inject constructor(
 
     override val items: StateFlow<List<MediaItem>> = loadedItems.map { it.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-
-    private val _details = MutableStateFlow<Pair<Long, MediaDetails>?>(null)
-    val details: StateFlow<Pair<Long, MediaDetails>?> = _details.asStateFlow()
-
-    fun loadDetails(item: MediaItem) {
-        if (_details.value?.first == item.id) return
-        viewModelScope.launch { _details.value = item.id to detailsLoader.load(item) }
-    }
 }
