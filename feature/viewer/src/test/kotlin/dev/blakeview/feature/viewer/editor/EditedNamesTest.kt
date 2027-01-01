@@ -20,6 +20,7 @@ class EditedNamesTest {
         )
         assertEquals("${base}_audio.m4a", EditedNames.unique(base, EditedNames.AUDIO, setOf("${base}_editado.mp4")))
         assertEquals("${base}_audio_2.m4a", EditedNames.unique(base, EditedNames.AUDIO, setOf("${base}_AUDIO.M4A")))
+        assertEquals("${base}_editado.jpg", EditedNames.unique(base, EditedNames.PHOTO_JPEG, setOf("${base}_editado.png")))
         // A gap left by a deleted copy is reused.
         assertEquals("${base}_editado_2.mp4", EditedNames.unique(base, EditedNames.VIDEO, setOf("${base}_editado.mp4", "${base}_editado_3.mp4")))
     }
@@ -31,6 +32,7 @@ class EditedNamesTest {
         assertEquals(base, EditedNames.base("${base}_audio_2"))
         assertEquals("Vacaciones 2024", EditedNames.base(" Vacaciones 2024 "))
         assertEquals("video", EditedNames.base(""))
+        assertEquals("foto", EditedNames.base("_editado", fallback = "foto"))
         assertEquals(120, EditedNames.base("x".repeat(400)).length)
     }
 }

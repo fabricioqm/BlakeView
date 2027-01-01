@@ -2,6 +2,7 @@ package dev.blakeview.feature.viewer.editor
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.net.Uri
 import android.util.Log
 import androidx.annotation.OptIn
@@ -11,10 +12,12 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.Clock
+import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.ContentDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.effect.Crop
+import androidx.media3.effect.MatrixTransformation
 import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
@@ -155,6 +158,23 @@ internal class VideoExporter(private val context: Context) {
         private fun unsupported(): ListenableFuture<Bitmap> = Futures.immediateFailedFuture(UnsupportedOperationException())
     }
 
+    /**
+     * Shrinks the picture to [scale]. The size is worked out from the frame that really arrives, not
+     * from what the file says, so the picture can never be stretched or get black edges.
+     */
+    private class Shrink(private val scale: Double) : MatrixTransformation {
+        private val wholePicture = Matrix()
+
+        override fun configure(inputWidth: Int, inputHeight: Int): Size =
+            Downscale.size(PixelSize(inputWidth, inputHeight), scale).let { Size(it.width, it.height) }
+
+        override fun getMatrix(presentationTimeUs: Long): Matrix = wholePicture
+
+        /** Below half the size, skipping pixels would make fine details flicker: average them first. */
+        override fun getGlTextureMinFilter(): Int =
+            if (scale < 0.5) C.TEXTURE_MIN_FILTER_LINEAR_MIPMAP_LINEAR else C.TEXTURE_MIN_FILTER_LINEAR
+    }
+
     companion object {
         private const val TAG = "VideoExporter"
         private const val PROGRESS_INTERVAL_MS = 200L
@@ -176,6 +196,7 @@ internal class VideoExporter(private val context: Context) {
         /**
          * Picture effects, applied in this order to frames already turned upright: rotation
          * (counterclockwise), horizontal flip, crop. The editor's preview applies the same ones.
+         * Reducing the size comes last, so that it applies to the part of the picture that is kept.
          */
         fun videoEffects(edit: VideoEdit): List<Effect> = buildList {
             if (edit.quarterTurns != 0) {
@@ -186,6 +207,7 @@ internal class VideoExporter(private val context: Context) {
                 val ndc = edit.crop.toNdc()
                 add(Crop(ndc.left, ndc.right, ndc.bottom, ndc.top))
             }
+            if (edit.isReduced) add(Shrink(edit.scale))
         }
     }
 }

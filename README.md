@@ -24,7 +24,7 @@ Google Photos esté desactivada. Funciona desde exploradores de archivos, WhatsA
 
 ## Editor de vídeo
 
-Botón **Editar** en el visor de cualquier vídeo. Tres herramientas independientes, combinables antes de guardar:
+Botón **Editar** en el visor de cualquier vídeo. Cuatro herramientas independientes, combinables antes de guardar:
 
 - **Cortar**: tira de fotogramas con dos asas para elegir el tramo que se guarda, con cabezal de reproducción. Se puede
   elegir **reproduciendo**: al soltar un asa el vídeo sigue (desde el nuevo inicio, o un momento antes del nuevo fin), y
@@ -38,7 +38,18 @@ Botón **Editar** en el visor de cualquier vídeo. Tres herramientas independien
 - **Recortar**: quedarse con una parte de la imagen. Esquinas y bordes para redimensionar, el centro para mover y
   cuadrícula de tercios. Proporciones libre, original, 1:1, 4:3, 3:4, 16:9 y 9:16, más **Rotar** (90°) y **Espejo**. El
   vídeo se puede reproducir mientras se elige la zona (tocándolo o con el botón de reproducir) para ver cómo quedará.
+- **Tamaño**: **reducir la resolución** para que el vídeo pese menos, por **porcentaje** (barra, botones 75 %, 50 % y 25 %,
+  o escrito) o por **píxeles** (se escribe el ancho o el alto). Solo se puede reducir, y la proporción no cambia: al
+  escribir un lado, el otro se calcula solo (512 × 512 puede quedar en 500 × 500 o 300 × 300, nunca en 512 × 256). Se
+  muestra el peso aproximado antes de guardar, y el tamaño y el peso reales al terminar. Los códecs piden medidas pares,
+  así que un número impar baja al par anterior. Con recorte o giro, la
+  reducción se aplica a la parte que se conserva. Se puede bajar hasta 16 píxeles en el lado corto, pero con menos de 144
+  aparece un **aviso en rojo**: se verá muy borroso y, según el teléfono, puede dar error al guardar o salir más grande.
 - **Audio**: **exportar el sonido** del tramo elegido como `.m4a` en `Music/BlakeView`, y **quitar el sonido** del vídeo.
+
+**Ampliar para ver de cerca**: con dos dedos se amplía el vídeo hasta 8 veces en cualquier herramienta. Solo cambia la
+vista: el recorte se queda donde está. Ampliado, un dedo mueve la imagen, y el recorte solo cambia desde sus bordes y
+esquinas, con más precisión. El botón con el aumento (`3,4×`) vuelve a mostrarlo entero.
 
 **Guardar copia** crea un vídeo nuevo y **Ver copia** lo abre. El original nunca se modifica. Si hay corte, la imagen
 se vuelve a codificar para que empiece y acabe en el fotograma exacto (copiar el flujo solo puede empezar en un
@@ -51,10 +62,26 @@ Todo lo que guarda el editor va a una carpeta **BlakeView** de la memoria intern
 | Qué | Carpeta | Nombre |
 | --- | --- | --- |
 | Vídeo editado | `Movies/BlakeView/` (álbum «BlakeView» en la galería) | `VID_20241005_123456_editado.mp4`, `…_editado_2.mp4`… |
+| Foto editada | `Pictures/BlakeView/` (otro álbum «BlakeView», solo de fotos) | `IMG_20241005_123456_editado.jpg`, `…_editado_2.jpg`… |
 | Audio exportado | `Music/BlakeView/` (apps de música) | `VID_20241005_123456_audio.m4a`, `…_audio_2.m4a`… |
 
 El nombre sale del original y se numera a partir de la segunda copia. Editar otra vez una copia sigue la misma
 numeración (no `…_editado_editado`). Los vídeos conservan la fecha del original, así que en la cronología aparecen a su lado.
+
+## Editor de fotos
+
+Botón **Editar** en el visor de cualquier foto (menos los GIF, que perderían la animación). Tres herramientas que se
+combinan antes de guardar:
+
+- **Recortar**: igual que en los vídeos, con las mismas proporciones, **Rotar** y **Espejo**.
+- **Ajustar**: **brillo**, **contraste**, **saturación** y **calidez**.
+- **Dibujar**: **lápiz**, **línea recta** y **resaltador** semitransparente, con siete colores, grosor, **Deshacer** y
+  **Borrar todo**. Lo dibujado queda unido a la foto: si después se gira o se recorta, sigue sobre lo que marcaba.
+
+Con dos dedos se amplía la foto en las tres, sin mover el recorte ni dibujar. **Guardar copia** crea una foto nueva a
+tamaño completo, y el original no se modifica. Las capturas PNG siguen siendo PNG, y el resto se guarda en JPEG con
+calidad 95. La copia conserva la fecha y los datos de la cámara, pero **no el lugar** donde se hizo la foto, porque suele
+hacerse para enviarla.
 
 ## Diseño
 
@@ -163,9 +190,14 @@ build-logic        plugins de convención de Gradle
   Transformer aplica al exportar (girar, voltear, recortar). Una prueba comprueba que coinciden en todas las
   combinaciones. Se exporta primero a la caché privada de la app y después se copia a MediaStore como entrada
   «pendiente», que se borra si algo falla. La tasa de bits se ajusta a la del original, proporcional al área que se
-  conserva. El corte llega a Transformer a través de `DefaultMediaSourceFactory` (solo lectura local), que es lo que
+  conserva. Al reducir el tamaño baja con el área elevada a 0,75 (a la mitad de ancho y alto, en torno a un tercio), para
+  que se vea igual de nítido. La reducción se guarda como un solo número, así que los dos lados no pueden cambiar por
+  separado, y se calcula sobre el fotograma que llega de verdad. El corte llega a Transformer a través de `DefaultMediaSourceFactory` (solo lectura local), que es lo que
   aplica `ClippingConfiguration`; con una fábrica progresiva sin más, el corte se ignoraba y se guardaba el vídeo
   entero (lo cubre `ExportSourceTest`).
+- **Editor de fotos**: `feature/viewer/editor/photo`. La vista previa y la copia guardada se dibujan con la misma función
+  (`PhotoRenderer.draw`), así que lo que se ve es lo que se guarda. Lee y escribe con los códecs de Android, en el
+  teléfono. Si no hay memoria libre para una foto muy grande, la guarda más pequeña y lo avisa.
 - **Vídeos «corruptos» que VLC sí reproduce**: el reproductor incluye los decodificadores FFmpeg de
   [NextLib](https://github.com/anilbeesetti/nextlib) y prueba, por orden: (1) los decodificadores del teléfono;
   (2) FFmpeg para los códecs que el teléfono no tiene (AC-3, E-AC-3, DTS, TrueHD, MPEG-2…), o cuando un decodificador
@@ -202,13 +234,15 @@ Al cambiar la versión de una librería hay que registrar sus huellas nuevas, y 
   :core:ui:testDebugUnitTest :feature:viewer:testDebugUnitTest :feature:timeline:testDebugUnitTest
 ```
 
-Pruebas: 136 automáticas. Cubren toques y pulsaciones largas reales sobre la cuadrícula, reglas de dominio, todas las
+Pruebas: 188 automáticas. Cubren toques y pulsaciones largas reales sobre la cuadrícula, reglas de dominio, todas las
 consultas SQL sobre Room, sincronización incremental con MediaStore simulado, borrado definitivo (con su confirmación, su progreso y su resultado si se interrumpe) y peticiones
 al sistema, y cuándo cambia el fondo de la Galería. Incluyen una prueba de regresión que comprueba que las acciones sobre la selección (borrar, compartir, seleccionar todo…) reciben
 los elementos aunque ninguna pantalla observe la lista. En el editor comprueban que la vista previa coincide con el
 vídeo guardado, el giro y el espejo, el recorte con proporción fija, los límites del corte, los pasos por fotograma, los
-tiempos escritos al milisegundo, la ampliación de la tira con toques reales, que el corte llega de verdad al
-exportar y los nombres de lo que se guarda. Las de seguridad comprueban el decodificador MPEG con un hilo, la ausencia
+tiempos escritos al milisegundo, la ampliación de la tira con toques reales, la reducción de tamaño (nunca agranda, no
+deforma, y el vídeo exportado mide lo que se muestra), que el corte llega de verdad al
+exportar y los nombres de lo que se guarda. También que ampliar no mueve el recorte y, en las fotos, que la copia sale como
+la vista previa, a tamaño completo y sin ubicación. Las de seguridad comprueban el decodificador MPEG con un hilo, la ausencia
 de subtítulos, las copias incompletas o alteradas y las direcciones que se rechazan en «Abrir con».
 
 ```bash
@@ -228,9 +262,12 @@ de subtítulos, las copias incompletas o alteradas y las direcciones que se rech
   5 MB a unos 30 MB.
 - El editor usa los decodificadores y codificadores del teléfono, no FFmpeg. Los vídeos que solo se reproducen gracias a
   FFmpeg (WMV, DTS…) se pueden ver, pero no editar; la app lo explica si pasa.
-- Guardar con recorte, giro o corte vuelve a codificar la imagen, así que hay una pequeña pérdida de calidad, como en
+- El peso que se muestra al reducir un vídeo es aproximado: lo decide el codificador del teléfono. Algunos solo admiten
+  medidas múltiplo de 16, y entonces el resultado puede variar unos píxeles; al terminar se muestra el tamaño real.
+- Guardar con recorte, giro, corte o tamaño reducido vuelve a codificar la imagen, así que hay una pequeña pérdida de calidad, como en
   cualquier editor. El audio exportado es AAC (`.m4a`).
 - El giro va en pasos de 90°. No hay enderezado fino por grados.
+- Una foto editada pierde el brillo extra de las fotos «Ultra HDR», y se guarda en JPEG aunque fuera HEIC, WebP o RAW.
 
 ## Licencias de terceros
 

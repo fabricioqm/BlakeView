@@ -2,7 +2,6 @@ package dev.blakeview.feature.viewer.editor
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -24,8 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
@@ -33,15 +30,12 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AudioFile
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.Crop
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Flip
 import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.PhotoSizeSelectLarge
 import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.outlined.Rotate90DegreesCcw
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -49,7 +43,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -67,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -96,13 +90,13 @@ import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import androidx.media3.ui.compose.state.rememberPlayPauseButtonState
 import androidx.media3.ui.compose.state.rememberPresentationState
 import dev.blakeview.core.designsystem.component.AccentSwitch
-import dev.blakeview.core.designsystem.component.ChoiceChip
 import dev.blakeview.core.designsystem.component.PrimaryButton
 import dev.blakeview.core.designsystem.theme.BlakeViewTheme
 import dev.blakeview.core.model.MediaItem
 import dev.blakeview.core.ui.actions.openUriWith
 import dev.blakeview.core.ui.actions.openWith
 import dev.blakeview.core.ui.actions.shareUri
+import dev.blakeview.core.ui.format.Formats
 import dev.blakeview.feature.viewer.ImmersiveMode
 import dev.blakeview.feature.viewer.MediaErrorPanel
 import dev.blakeview.feature.viewer.PlaybackIssue
@@ -123,15 +117,21 @@ import kotlin.math.roundToLong
 data class VideoEditorRoute(val mediaId: Long)
 
 /** The editor's tools; each one is independent and they can be combined before saving. */
-internal enum class EditorTool(@StringRes val label: Int) {
-    TRIM(R.string.editor_tool_trim),
-    CROP(R.string.editor_tool_crop),
-    AUDIO(R.string.editor_tool_audio),
-}
+internal enum class EditorTool { TRIM, CROP, SIZE, AUDIO }
+
+private val VIDEO_TABS = listOf(
+    EditorTab(EditorTool.TRIM, R.string.editor_tool_trim, Icons.Outlined.ContentCut),
+    EditorTab(EditorTool.CROP, R.string.editor_tool_crop, Icons.Outlined.Crop),
+    EditorTab(EditorTool.SIZE, R.string.editor_tool_size, Icons.Outlined.PhotoSizeSelectLarge),
+    EditorTab(EditorTool.AUDIO, R.string.editor_tool_audio, Icons.Outlined.GraphicEq),
+)
+
+/** Smaller crops are possible in theory, but many phones cannot create videos that small. */
+private const val MIN_CROP_PIXELS = 96
 
 /**
- * Video editor, like Google Photos': cut the length, crop / rotate / flip the picture, remove the
- * sound or export it as audio. It saves a new copy; the original is never modified.
+ * Video editor, like Google Photos': cut the length, crop / rotate / flip the picture, reduce its
+ * size, remove the sound or export it as audio. It saves a new copy; the original is never modified.
  */
 @Composable
 fun VideoEditorScreen(
@@ -144,7 +144,8 @@ fun VideoEditorScreen(
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             when (val state = load) {
                 EditorLoad.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                EditorLoad.Unavailable -> UnavailablePanel(onClose, Modifier.align(Alignment.Center))
+                EditorLoad.Unavailable ->
+                    UnavailablePanel(stringResource(R.string.editor_unavailable), onClose, Modifier.align(Alignment.Center))
                 is EditorLoad.Ready -> EditorContent(viewModel, state, onClose, onOpenCopy)
             }
         }
@@ -205,7 +206,7 @@ private fun EditorContent(
     val trimControls = rememberTrimControls(exo, viewModel, info)
 
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
-        EditorTopBar(canSave = changed && !exporting, onClose = close, onSave = viewModel::saveCopy)
+        EditorTopBar(stringResource(R.string.editor_title), canSave = changed && !exporting, onClose = close, onSave = viewModel::saveCopy)
         Box(
             Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center,
@@ -261,6 +262,16 @@ private fun EditorContent(
                         viewModel.update { it.copy(quarterTurns = 0, mirrored = false, crop = CropRect.Full) }
                     },
                 )
+                EditorTool.SIZE -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    PlaybackRow(showPlay, positionMs, info.durationMs, edit.trimmedDurationMs, togglePlay)
+                    SizePanel(
+                        full = edit.croppedSize(info.width, info.height),
+                        scale = edit.scale,
+                        originalBytes = item.size,
+                        estimatedBytes = ExportEstimate.bytes(info, edit, item.size),
+                        onScale = { scale -> viewModel.update { it.copy(scale = scale) } },
+                    )
+                }
                 EditorTool.AUDIO -> AudioPanel(
                     edit = edit,
                     info = info,
@@ -278,20 +289,14 @@ private fun EditorContent(
                 )
             }
         }
-        ToolTabs(tool, onSelect = { tool = it })
+        ToolTabs(VIDEO_TABS, tool, onSelect = { tool = it })
     }
 
     if (confirmDiscard) {
-        AlertDialog(
-            onDismissRequest = { confirmDiscard = false },
-            title = { Text(stringResource(R.string.editor_discard_title)) },
-            text = { Text(stringResource(R.string.editor_discard_text)) },
-            confirmButton = {
-                TextButton(onClick = { confirmDiscard = false; onClose() }) { Text(stringResource(R.string.editor_discard)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.editor_keep_editing)) }
-            },
+        DiscardDialog(
+            text = stringResource(R.string.editor_discard_text),
+            onDiscard = { confirmDiscard = false; onClose() },
+            onKeep = { confirmDiscard = false },
         )
     }
 
@@ -489,6 +494,7 @@ private const val END_REPLAY_MS = 1_500L
 /**
  * The video as it will be saved. Outside the crop tool only the kept region is shown, enlarged;
  * in the crop tool the whole (turned / flipped) picture is shown with the crop frame over it.
+ * Two fingers enlarge it to look closely, without changing anything that was chosen.
  */
 @OptIn(UnstableApi::class)
 @Composable
@@ -503,38 +509,42 @@ private fun EditorPreview(
 ) {
     val density = LocalDensity.current
     val margin = if (showFullFrame) 20.dp else 0.dp
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val marginPx = with(density) { margin.toPx() }
-        val frameAspect = edit.displayAspect(info.width, info.height)
+    // What is shown changes with the tool and with each turn: the enlarged part would be another one.
+    val zoom = remember(showFullFrame, edit.quarterTurns, edit.mirrored) { PreviewZoom() }
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
         val crop = if (showFullFrame) CropRect.Full else edit.crop
-        val visibleAspect = frameAspect * crop.width / crop.height
-        val availableW = (constraints.maxWidth - 2 * marginPx).coerceAtLeast(1f)
-        val availableH = (constraints.maxHeight - 2 * marginPx).coerceAtLeast(1f)
-        val boxW: Float
-        val boxH: Float
-        if (availableW / availableH > visibleAspect) {
-            boxH = availableH
-            boxW = availableH * visibleAspect
-        } else {
-            boxW = availableW
-            boxH = availableW / visibleAspect
-        }
-        val frameW = boxW / crop.width
-        val frameH = boxH / crop.height
+        val visibleAspect = edit.displayAspect(info.width, info.height) * crop.width / crop.height
+        val geometry = PreviewGeometry(
+            viewport = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()),
+            aspect = visibleAspect,
+            margin = with(density) { margin.toPx() },
+        )
+        val box = geometry.picture
+        val frameW = box.width / crop.width
+        val frameH = box.height / crop.height
         // In the crop tool the frame on top receives the taps instead (see CropOverlay).
         val tap = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onTap)
-        Box(Modifier.size(with(density) { (boxW + 2 * marginPx).toDp() }, with(density) { (boxH + 2 * marginPx).toDp() })) {
+        Box(
+            Modifier.fillMaxSize().zoomGestures(zoom, geometry, panWithOneFinger = !showFullFrame),
+            contentAlignment = Alignment.Center,
+        ) {
             Box(
                 Modifier
-                    .padding(margin)
-                    .fillMaxSize()
+                    // Enlarged as a layer: the player's surface keeps its size, so it never flickers.
+                    .graphicsLayer {
+                        scaleX = zoom.scale
+                        scaleY = zoom.scale
+                        translationX = zoom.offset.x
+                        translationY = zoom.offset.y
+                    }
+                    .size(with(density) { box.width.toDp() }, with(density) { box.height.toDp() })
                     .clipToBounds()
                     .then(tap)
                     .layout { measurable, _ ->
                         val placeable = measurable.measure(
                             Constraints.fixed(frameW.roundToInt().coerceAtLeast(1), frameH.roundToInt().coerceAtLeast(1)),
                         )
-                        layout(boxW.roundToInt(), boxH.roundToInt()) {
+                        layout(box.width.roundToInt(), box.height.roundToInt()) {
                             placeable.place((-crop.left * frameW).roundToInt(), (-crop.top * frameH).roundToInt())
                         }
                     },
@@ -542,9 +552,20 @@ private fun EditorPreview(
                 TransformedVideo(player, edit.quarterTurns, edit.mirrored)
             }
             if (showFullFrame) {
-                CropOverlay(edit.crop, cropRatio, frameAspect, margin, onCropChange, onTap, Modifier.fillMaxSize())
+                CropOverlay(
+                    crop = edit.crop,
+                    ratio = cropRatio,
+                    zoom = zoom,
+                    geometry = geometry,
+                    pictureSize = edit.copy(crop = CropRect.Full).croppedSize(info.width, info.height),
+                    minPixels = MIN_CROP_PIXELS,
+                    onCropChange = onCropChange,
+                    onTap = onTap,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
         }
+        ZoomBadge(zoom, Modifier.align(Alignment.TopEnd).padding(8.dp))
     }
 }
 
@@ -579,25 +600,6 @@ private fun TransformedVideo(player: ViewerPlayer, quarterTurns: Int, mirrored: 
     ) {
         PlayerSurface(player = player.exo, surfaceType = SURFACE_TYPE_TEXTURE_VIEW, modifier = Modifier.fillMaxSize())
         if (presentation.coverSurface) Box(Modifier.fillMaxSize().background(Color.Black))
-    }
-}
-
-@Composable
-private fun EditorTopBar(canSave: Boolean, onClose: () -> Unit, onSave: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onClose) {
-            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.editor_close), tint = Color.White)
-        }
-        Text(
-            stringResource(R.string.editor_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = Color.White,
-            modifier = Modifier.weight(1f).padding(start = 4.dp),
-        )
-        PrimaryButton(onClick = onSave, enabled = canSave) { Text(stringResource(R.string.editor_save_copy)) }
     }
 }
 
@@ -853,21 +855,15 @@ private fun CropPanel(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PlaybackRow(showPlay, positionMs, info.durationMs, edit.trimmedDurationMs, onTogglePlay)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(CropAspect.entries) { option ->
-                ChoiceChip(
-                    selected = option == aspect,
-                    onClick = { onAspect(option) },
-                    label = aspectLabel(option),
-                )
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            EditorAction(Icons.Outlined.Flip, stringResource(R.string.editor_mirror), onClick = onMirror)
-            EditorAction(Icons.Outlined.RestartAlt, stringResource(R.string.editor_reset), enabled = edit.hasPictureChanges, onClick = onReset)
-            EditorAction(Icons.Outlined.Rotate90DegreesCcw, stringResource(R.string.editor_rotate), onClick = onRotate)
-        }
-        Hint(stringResource(R.string.editor_crop_hint))
+        CropControls(
+            aspect = aspect,
+            canReset = edit.hasPictureChanges,
+            hint = stringResource(R.string.editor_crop_hint),
+            onAspect = onAspect,
+            onRotate = onRotate,
+            onMirror = onMirror,
+            onReset = onReset,
+        )
     }
 }
 
@@ -918,72 +914,6 @@ private fun AudioPanel(
 }
 
 @Composable
-private fun Hint(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.6f))
-}
-
-@Composable
-private fun EditorAction(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    val alpha = if (enabled) 1f else 0.4f
-    Column(
-        Modifier.clickable(enabled = enabled, onClick = onClick).padding(horizontal = 12.dp, vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            Modifier.size(52.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = Color.White.copy(alpha = alpha))
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = alpha))
-    }
-}
-
-@Composable
-private fun ToolTabs(selected: EditorTool, onSelect: (EditorTool) -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        EditorTool.entries.forEach { tool ->
-            val isSelected = tool == selected
-            Surface(
-                onClick = { onSelect(tool) },
-                shape = MaterialTheme.shapes.medium,
-                color = if (isSelected) scheme.primaryContainer else scheme.surfaceContainerHigh,
-                contentColor = if (isSelected) scheme.onPrimaryContainer else scheme.onSurface.copy(alpha = 0.85f),
-                modifier = Modifier.weight(1f),
-            ) {
-                Column(Modifier.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(tool.icon(), contentDescription = null)
-                    Spacer(Modifier.height(4.dp))
-                    Text(stringResource(tool.label), style = MaterialTheme.typography.labelMedium)
-                }
-            }
-        }
-    }
-}
-
-private fun EditorTool.icon(): ImageVector = when (this) {
-    EditorTool.TRIM -> Icons.Outlined.ContentCut
-    EditorTool.CROP -> Icons.Outlined.Crop
-    EditorTool.AUDIO -> Icons.Outlined.GraphicEq
-}
-
-@Composable
-private fun aspectLabel(aspect: CropAspect): String = when (aspect) {
-    CropAspect.FREE -> stringResource(R.string.editor_aspect_free)
-    CropAspect.ORIGINAL -> stringResource(R.string.editor_aspect_original)
-    CropAspect.SQUARE -> "1:1"
-    CropAspect.R4_3 -> "4:3"
-    CropAspect.R3_4 -> "3:4"
-    CropAspect.R16_9 -> "16:9"
-    CropAspect.R9_16 -> "9:16"
-}
-
-@Composable
 private fun ExportProgressDialog(state: ExportState.Running, onCancel: () -> Unit) {
     AlertDialog(
         onDismissRequest = {},
@@ -1017,6 +947,7 @@ private fun ExportDoneDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.editor_saved_text, state.saved.displayName, state.saved.folder.trimEnd('/')))
+                state.reduction?.let { ReductionSummary(it) }
                 if (video) Text(stringResource(R.string.editor_saved_video_note), style = MaterialTheme.typography.bodySmall)
             }
         },
@@ -1029,6 +960,18 @@ private fun ExportDoneDialog(
             }
         },
     )
+}
+
+/** "Antes: 1920 × 1080 · 85 MB / Ahora: 1280 × 720 · 24 MB", measured on the saved file. */
+@Composable
+private fun ReductionSummary(reduction: Reduction) {
+    val context = LocalContext.current
+    fun text(size: PixelSize, bytes: Long) =
+        listOfNotNull(size.label(), bytes.takeIf { it > 0 }?.let { Formats.size(context, it) }).joinToString(" · ")
+    Column {
+        Text(stringResource(R.string.editor_saved_before, text(reduction.originalSize, reduction.originalBytes)))
+        Text(stringResource(R.string.editor_saved_after, text(reduction.size, reduction.bytes)), color = MaterialTheme.colorScheme.primary)
+    }
 }
 
 @Composable
@@ -1053,17 +996,4 @@ private fun ExportFailedDialog(state: ExportState.Failed, onDismiss: () -> Unit)
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.editor_ok)) } },
     )
-}
-
-@Composable
-private fun UnavailablePanel(onClose: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier.padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
-        Text(stringResource(R.string.editor_unavailable), color = Color.White, textAlign = TextAlign.Center)
-        PrimaryButton(onClick = onClose) { Text(stringResource(R.string.editor_close)) }
-    }
 }

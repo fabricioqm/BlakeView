@@ -60,7 +60,7 @@ enum class CropAspect(val ratio: Float?) {
  * Every change made in the editor. Nothing touches the original file: saving writes a new copy.
  *
  * The picture is shown, and exported, as: turn [quarterTurns] × 90° counterclockwise, then flip
- * horizontally if [mirrored], then keep [crop].
+ * horizontally if [mirrored], then keep [crop], then reduce what is left to [scale].
  */
 data class VideoEdit(
     val trimStartMs: Long,
@@ -69,25 +69,24 @@ data class VideoEdit(
     val mirrored: Boolean = false,
     val crop: CropRect = CropRect.Full,
     val removeAudio: Boolean = false,
+    /** How much smaller the saved picture is: 1 = not reduced, 0.5 = half the width and the height. */
+    val scale: Double = 1.0,
 ) {
     val trimmedDurationMs: Long get() = trimEndMs - trimStartMs
     val rotationDegrees: Int get() = quarterTurns * 90
-    val hasPictureChanges: Boolean get() = quarterTurns != 0 || mirrored || !crop.isFull
+    private val framing: Framing get() = Framing(quarterTurns, mirrored, crop)
+    val hasPictureChanges: Boolean get() = !framing.isOriginal
+    val isReduced: Boolean get() = scale < 1.0
 
     fun isTrimmed(durationMs: Long): Boolean = trimStartMs > 0 || trimEndMs < durationMs
 
-    fun hasChanges(durationMs: Long): Boolean = isTrimmed(durationMs) || hasPictureChanges || removeAudio
+    fun hasChanges(durationMs: Long): Boolean = isTrimmed(durationMs) || hasPictureChanges || isReduced || removeAudio
 
-    /**
-     * Turns the picture on screen 90° counterclockwise. When it is flipped, the stored rotation goes
-     * the other way so that the button always turns what the user sees in the same direction.
-     */
-    fun rotatedLeft(): VideoEdit = copy(
-        quarterTurns = (quarterTurns + if (mirrored) 3 else 1) % 4,
-        crop = crop.rotatedLeft(),
-    )
+    fun rotatedLeft(): VideoEdit = with(framing.rotatedLeft())
 
-    fun toggledMirror(): VideoEdit = copy(mirrored = !mirrored, crop = crop.mirrored())
+    fun toggledMirror(): VideoEdit = with(framing.toggledMirror())
+
+    private fun with(new: Framing) = copy(quarterTurns = new.quarterTurns, mirrored = new.mirrored, crop = new.crop)
 
     /**
      * Layer values that show the picture as described above. A graphics layer scales before it
@@ -104,11 +103,10 @@ data class VideoEdit(
     }
 
     /** Width / height of the picture on screen, before cropping. */
-    fun displayAspect(videoWidth: Int, videoHeight: Int): Float {
-        val w = max(videoWidth, 1).toFloat()
-        val h = max(videoHeight, 1).toFloat()
-        return if (quarterTurns % 2 == 0) w / h else h / w
-    }
+    fun displayAspect(videoWidth: Int, videoHeight: Int): Float = framing.displayAspect(videoWidth, videoHeight)
+
+    /** Size of the picture that is kept, once turned and cropped and before reducing it. */
+    fun croppedSize(videoWidth: Int, videoHeight: Int): PixelSize = framing.croppedSize(videoWidth, videoHeight)
 
     companion object {
         /** Shortest piece that can be kept. */
@@ -156,6 +154,16 @@ object CropMath {
         return CropRect((1f - w) / 2f, (1f - h) / 2f, (1f + w) / 2f, (1f + h) / 2f)
     }
 
+    /**
+     * Smallest side of the region, as a fraction: [handles] pixels on screen, enough to hold it. With
+     * the picture enlarged ([zoom]) it can be finer, down to [minPixels] of the [pixels] it has.
+     */
+    fun minSide(handles: Float, onScreen: Float, zoom: Float, pixels: Int, minPixels: Int): Float {
+        val whole = handles / onScreen
+        val finest = if (pixels > 0) min(minPixels.toFloat() / pixels, whole) else whole
+        return max(whole / zoom, finest).coerceAtMost(1f)
+    }
+
     /** Moves the whole region, keeping it inside the frame. */
     fun move(rect: CropRect, dx: Float, dy: Float): CropRect {
         val x = dx.coerceIn(-rect.left, 1f - rect.right)
@@ -166,6 +174,7 @@ object CropMath {
     /**
      * Drags a handle. [hx] is -1 (left edge), 0 or 1 (right edge); [hy] is -1 (top), 0 or 1 (bottom).
      * A corner has both. With a fixed [ratio] only corners resize, around the opposite corner.
+     * A region chosen with the picture enlarged can be smaller than the minimum: it can stay as it is.
      */
     fun resize(
         rect: CropRect,
@@ -178,13 +187,15 @@ object CropMath {
         minWidth: Float,
         minHeight: Float,
     ): CropRect {
-        if (ratio != null && hx != 0 && hy != 0) return resizeLocked(rect, hx, hy, dx, dy, ratio / frameAspect, minWidth, minHeight)
+        val minW = min(minWidth, rect.width)
+        val minH = min(minHeight, rect.height)
+        if (ratio != null && hx != 0 && hy != 0) return resizeLocked(rect, hx, hy, dx, dy, ratio / frameAspect, minW, minH)
         if (ratio != null) return rect
         var (l, t, r, b) = rect
-        if (hx < 0) l = (l + dx).coerceIn(0f, r - minWidth)
-        if (hx > 0) r = (r + dx).coerceIn(l + minWidth, 1f)
-        if (hy < 0) t = (t + dy).coerceIn(0f, b - minHeight)
-        if (hy > 0) b = (b + dy).coerceIn(t + minHeight, 1f)
+        if (hx < 0) l = (l + dx).coerceIn(0f, max(0f, r - minW))
+        if (hx > 0) r = (r + dx).coerceIn(min(1f, l + minW), 1f)
+        if (hy < 0) t = (t + dy).coerceIn(0f, max(0f, b - minH))
+        if (hy > 0) b = (b + dy).coerceIn(min(1f, t + minH), 1f)
         return CropRect(l, t, r, b)
     }
 

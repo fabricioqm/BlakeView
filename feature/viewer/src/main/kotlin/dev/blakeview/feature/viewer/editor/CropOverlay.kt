@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -16,10 +17,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
+import kotlin.math.min
 
 /** Which part of the crop frame a drag holds: an edge (one of hx / hy), a corner (both) or the inside. */
 private data class CropHandle(val hx: Int, val hy: Int) {
@@ -29,16 +28,22 @@ private data class CropHandle(val hx: Int, val hy: Int) {
 /**
  * Crop frame drawn over the whole picture: dimmed outside, rule-of-thirds grid, corner handles.
  * Drag a corner or an edge to resize it, or the inside to move it. With a fixed [ratio] (pixels,
- * width / height) only the corners resize. The picture occupies this element minus [inset] on each
- * side; the margin gives the handles on the border a full touch area. A tap (no drag) calls [onTap],
- * which plays or pauses the video, so the crop can be judged while it plays.
+ * width / height) only the corners resize. A tap (no drag) calls [onTap], which plays or pauses the
+ * video, so the crop can be judged while it plays.
+ *
+ * It follows the picture when [zoom] enlarges it, with lines and handles of the usual size; the crop
+ * is a part of the picture, so enlarging never changes it. Once enlarged, dragging anywhere but the
+ * borders moves the view and leaves the crop alone. [pictureSize] and [minPixels] stop the crop from
+ * getting too small in pixels.
  */
 @Composable
 internal fun CropOverlay(
     crop: CropRect,
     ratio: Float?,
-    frameAspect: Float,
-    inset: Dp,
+    zoom: PreviewZoom,
+    geometry: PreviewGeometry,
+    pictureSize: PixelSize,
+    minPixels: Int,
     onCropChange: (CropRect) -> Unit,
     onTap: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -46,39 +51,50 @@ internal fun CropOverlay(
     val accent = MaterialTheme.colorScheme.primary
     val latestCrop by rememberUpdatedState(crop)
     val latestRatio by rememberUpdatedState(ratio)
-    val latestAspect by rememberUpdatedState(frameAspect)
+    val latestGeometry by rememberUpdatedState(geometry)
+    val latestPicture by rememberUpdatedState(pictureSize)
     val latestOnChange by rememberUpdatedState(onCropChange)
     val latestOnTap by rememberUpdatedState(onTap)
 
     Canvas(
-        modifier.pointerInput(inset) {
-            val insetPx = inset.toPx()
+        modifier.pointerInput(zoom, minPixels) {
             val touch = 32.dp.toPx()
             val minPx = 56.dp.toPx()
             var handle: CropHandle? = null
             // Updated locally during the drag: the new crop reaches the screen a frame later.
             var working = CropRect.Full
+            var before = CropRect.Full
             detectDragGestures(
                 onDragStart = { position ->
                     working = latestCrop
-                    handle = hitTest(position, working, insetPx, size, touch, locked = latestRatio != null)
+                    before = latestCrop
+                    // Enlarged, a finger inside looks around: only the borders change the crop.
+                    handle = hitTest(position, working, zoom.frame(latestGeometry), touch, locked = latestRatio != null)
+                        ?.takeUnless { it.isMove && zoom.isZoomed }
                 },
                 onDragEnd = { handle = null },
-                onDragCancel = { handle = null },
+                onDragCancel = {
+                    // A second finger arrived to enlarge the picture: the crop stays where it was.
+                    if (handle != null) latestOnChange(before)
+                    handle = null
+                },
                 onDrag = { change, drag ->
-                    val held = handle ?: return@detectDragGestures
                     change.consume()
-                    val frameW = size.width - 2 * insetPx
-                    val frameH = size.height - 2 * insetPx
-                    val dx = drag.x / frameW
-                    val dy = drag.y / frameH
+                    val held = handle
+                    if (held == null) {
+                        zoom.transform(latestGeometry, change.position, drag, 1f)
+                        return@detectDragGestures
+                    }
+                    val base = latestGeometry.picture
+                    val dx = drag.x / (base.width * zoom.scale)
+                    val dy = drag.y / (base.height * zoom.scale)
                     working = if (held.isMove) {
                         CropMath.move(working, dx, dy)
                     } else {
                         CropMath.resize(
-                            working, held.hx, held.hy, dx, dy, latestRatio, latestAspect,
-                            minWidth = (minPx / frameW).coerceAtMost(1f),
-                            minHeight = (minPx / frameH).coerceAtMost(1f),
+                            working, held.hx, held.hy, dx, dy, latestRatio, latestGeometry.aspect,
+                            minWidth = CropMath.minSide(minPx, base.width, zoom.scale, latestPicture.width, minPixels),
+                            minHeight = CropMath.minSide(minPx, base.height, zoom.scale, latestPicture.height, minPixels),
                         )
                     }
                     latestOnChange(working)
@@ -89,19 +105,14 @@ internal fun CropOverlay(
             // cancels the tap, so moving the frame never toggles playback.
             .pointerInput(Unit) { detectTapGestures(onTap = { latestOnTap?.invoke() }) },
     ) {
-        val insetPx = inset.toPx()
-        val frameW = size.width - 2 * insetPx
-        val frameH = size.height - 2 * insetPx
-        val l = insetPx + crop.left * frameW
-        val t = insetPx + crop.top * frameH
-        val r = insetPx + crop.right * frameW
-        val b = insetPx + crop.bottom * frameH
+        val frame = zoom.frame(geometry)
+        val (l, t, r, b) = crop.on(frame)
 
         val shade = Color(0xA6000000)
-        drawRect(shade, Offset(insetPx, insetPx), Size(frameW, t - insetPx))
-        drawRect(shade, Offset(insetPx, b), Size(frameW, insetPx + frameH - b))
-        drawRect(shade, Offset(insetPx, t), Size(l - insetPx, b - t))
-        drawRect(shade, Offset(r, t), Size(insetPx + frameW - r, b - t))
+        drawRect(shade, frame.topLeft, Size(frame.width, t - frame.top))
+        drawRect(shade, Offset(frame.left, b), Size(frame.width, frame.bottom - b))
+        drawRect(shade, Offset(frame.left, t), Size(l - frame.left, b - t))
+        drawRect(shade, Offset(r, t), Size(frame.right - r, b - t))
 
         val line = 1.dp.toPx()
         drawRect(Color.White.copy(alpha = 0.9f), Offset(l, t), Size(r - l, b - t), style = Stroke(line))
@@ -130,27 +141,19 @@ internal fun CropOverlay(
     }
 }
 
-private fun hitTest(p: Offset, crop: CropRect, inset: Float, size: IntSize, touch: Float, locked: Boolean): CropHandle? {
-    val frameW = size.width - 2 * inset
-    val frameH = size.height - 2 * inset
-    val l = inset + crop.left * frameW
-    val t = inset + crop.top * frameH
-    val r = inset + crop.right * frameW
-    val b = inset + crop.bottom * frameH
-    val toL = abs(p.x - l)
-    val toR = abs(p.x - r)
-    val toT = abs(p.y - t)
-    val toB = abs(p.y - b)
-    val hx = when {
-        toL <= touch && toL <= toR -> -1
-        toR <= touch -> 1
-        else -> 0
-    }
-    val hy = when {
-        toT <= touch && toT <= toB -> -1
-        toB <= touch -> 1
-        else -> 0
-    }
+/** The crop on screen when the whole picture occupies [frame]. */
+private fun CropRect.on(frame: Rect) = Rect(
+    left = frame.left + left * frame.width,
+    top = frame.top + top * frame.height,
+    right = frame.left + right * frame.width,
+    bottom = frame.top + bottom * frame.height,
+)
+
+private fun hitTest(p: Offset, crop: CropRect, frame: Rect, touch: Float, locked: Boolean): CropHandle? {
+    val (l, t, r, b) = crop.on(frame)
+    // Inside a small crop the borders leave room in the middle to move it.
+    val hx = edge(p.x, l, r, touch, inside = min(touch, (r - l) / 4))
+    val hy = edge(p.y, t, b, touch, inside = min(touch, (b - t) / 4))
     val alongX = p.x in (l - touch)..(r + touch)
     val alongY = p.y in (t - touch)..(b + touch)
     return when {
@@ -160,4 +163,11 @@ private fun hitTest(p: Offset, crop: CropRect, inset: Float, size: IntSize, touc
         p.x in l..r && p.y in t..b -> CropHandle(0, 0)
         else -> null
     }
+}
+
+/** -1 or 1 when [p] holds the [start] or the [end] border, up to [outside] or [inside] away from it. */
+private fun edge(p: Float, start: Float, end: Float, outside: Float, inside: Float): Int = when {
+    p in (start - outside)..(start + inside) -> -1
+    p in (end - inside)..(end + outside) -> 1
+    else -> 0
 }

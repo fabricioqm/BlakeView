@@ -62,11 +62,20 @@ sealed interface EditorLoad {
 
 enum class ExportKind { VIDEO, AUDIO }
 
+/** What a reduced copy really measures and weighs, read from the saved file, next to the original. */
+data class Reduction(val originalSize: PixelSize, val originalBytes: Long, val size: PixelSize, val bytes: Long)
+
 sealed interface ExportState {
     data object Idle : ExportState
     data class Running(val kind: ExportKind, val progress: Float) : ExportState
     /** [copy] is the saved video as the gallery knows it (null for audio, or if not indexed yet). */
-    data class Done(val kind: ExportKind, val saved: SavedMedia, val copy: MediaItem? = null) : ExportState
+    data class Done(
+        val kind: ExportKind,
+        val saved: SavedMedia,
+        val copy: MediaItem? = null,
+        /** Only when the size was reduced. */
+        val reduction: Reduction? = null,
+    ) : ExportState
     data class Failed(val kind: ExportKind, val failure: ExportFailure, val code: String) : ExportState
 }
 
@@ -160,9 +169,14 @@ class VideoEditorViewModel @Inject constructor(
                     durationMs = ready.info.durationMs,
                     edit = edit,
                     audioOnly = kind == ExportKind.AUDIO,
-                    videoBitrate = videoBitrate(ready.info, edit),
+                    videoBitrate = ExportEstimate.videoBitrate(ready.info, edit),
                 )
                 VideoExporter(context).export(request, file) { _export.value = ExportState.Running(kind, it) }
+                val reduction = if (kind == ExportKind.VIDEO && edit.isReduced) {
+                    withContext(Dispatchers.IO) { measure(file, ready) }
+                } else {
+                    null
+                }
                 val saved = withContext(Dispatchers.IO) {
                     when (kind) {
                         ExportKind.VIDEO -> EditedMediaStore.saveVideo(context, file, ready.item)
@@ -177,7 +191,7 @@ class VideoEditorViewModel @Inject constructor(
                 } else {
                     null
                 }
-                _export.value = ExportState.Done(kind, saved, copy)
+                _export.value = ExportState.Done(kind, saved, copy, reduction)
             } catch (e: CancellationException) {
                 _export.value = ExportState.Idle
                 throw e
@@ -193,27 +207,36 @@ class VideoEditorViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Null when only the sound is removed: the picture is then copied untouched, with no loss.
-     * Otherwise the picture is re-encoded, which also makes cuts exact to the frame (a copied
-     * stream can only start on a key frame, often a second or more away). The bitrate keeps
-     * roughly the original quality, in proportion to the part of the picture that is kept.
-     */
-    private fun videoBitrate(info: VideoInfo, edit: VideoEdit): Int? {
-        if (!edit.isTrimmed(info.durationMs) && !edit.hasPictureChanges) return null
-        val source = info.bitrate?.takeIf { it > 0 } ?: estimatedBitrate(info)
-        val kept = (edit.crop.width * edit.crop.height).coerceIn(0.05f, 1f)
-        return (source * kept).toInt().coerceIn(MIN_BITRATE.coerceAtMost(source), source)
-    }
-
-    /** About what phones record at, when the file does not say: 0.12 bits per pixel and frame. */
-    private fun estimatedBitrate(info: VideoInfo): Int {
-        val fps = 1000.0 / info.frameMs
-        return (info.width.toLong() * info.height * fps * 0.12).toLong().coerceIn(MIN_BITRATE.toLong(), MAX_BITRATE.toLong()).toInt()
+    /** The phone's encoder may round the size to what it supports, so the file itself is asked. */
+    private fun measure(file: File, ready: EditorLoad.Ready): Reduction? {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(file.absolutePath)
+            fun int(key: Int) = retriever.extractMetadata(key)?.toIntOrNull() ?: 0
+            val width = int(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+            val height = int(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+            val upright = int(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION) % 180 == 0
+            Reduction(
+                originalSize = PixelSize(ready.info.width, ready.info.height),
+                originalBytes = ready.item.size,
+                size = if (upright) PixelSize(width, height) else PixelSize(height, width),
+                bytes = file.length(),
+            ).takeIf { it.size.isKnown }
+        } catch (_: Exception) {
+            null // Only informative: the copy is saved all the same.
+        } finally {
+            runCatching { retriever.release() }
+        }
     }
 
     private fun readInfo(item: MediaItem): VideoInfo {
-        val fallback = VideoInfo(item.durationMs, item.displayWidth, item.displayHeight, hasAudio = true, bitrate = null)
+        val fallback = VideoInfo(
+            durationMs = item.durationMs,
+            width = item.displayWidth,
+            height = item.displayHeight,
+            hasAudio = true,
+            bitrate = ExportEstimate.averageBitrate(item.size, item.durationMs),
+        )
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(context, item.uri.toUri())
@@ -235,7 +258,8 @@ class VideoEditorViewModel @Inject constructor(
                 width = if (upright) width else height,
                 height = if (upright) height else width,
                 hasAudio = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes",
-                bitrate = int(MediaMetadataRetriever.METADATA_KEY_BITRATE),
+                bitrate = int(MediaMetadataRetriever.METADATA_KEY_BITRATE)?.takeIf { it > 0 }
+                    ?: ExportEstimate.averageBitrate(item.size, durationMs),
                 frameMs = frameMs,
             )
         } catch (_: Exception) {
@@ -308,8 +332,6 @@ class VideoEditorViewModel @Inject constructor(
         const val FRAME_COUNT = 10
         const val FRAME_SIZE = 160
         const val SYNC_WAIT_MS = 3_000L
-        const val MIN_BITRATE = 2_000_000
-        const val MAX_BITRATE = 40_000_000
 
         /** 240 fps (slow motion) to 5 fps. */
         const val MIN_FRAME_MS = 1000.0 / 240

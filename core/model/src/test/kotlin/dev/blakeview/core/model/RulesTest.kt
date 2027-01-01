@@ -26,6 +26,7 @@ class MediaClassifierTest {
         assertEquals("WhatsApp Business", origin("Android/media/com.whatsapp.w4b/WhatsApp Business/Media/"))
         assertEquals("Telegram", origin("Pictures/Telegram/"))
         assertEquals("BlakeView", origin("Movies/BlakeView/"))
+        assertEquals("BlakeView", origin("Pictures/BlakeView/"))
         assertEquals("WhatsApp", origin("com.whatsapp.provider.media"))
         assertEquals("Messenger", origin("com.facebook.orca"))
         assertEquals("Telegram", origin("org.telegram.messenger"))

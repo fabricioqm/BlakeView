@@ -105,17 +105,17 @@ import dev.blakeview.core.ui.R as UiR
 @Composable
 fun ViewerScreen(
     onBack: () -> Unit,
-    onEditVideo: (MediaItem) -> Unit,
+    onEdit: (MediaItem) -> Unit,
     viewModel: ViewerViewModel = hiltViewModel(),
 ) {
     // The viewer is always dark: photos look best on black.
     BlakeViewTheme(darkTheme = true, dynamicColor = false, pureBlack = true) {
-        ViewerContent(viewModel, onBack, onEditVideo)
+        ViewerContent(viewModel, onBack, onEdit)
     }
 }
 
 @Composable
-private fun ViewerContent(viewModel: ViewerViewModel, onBack: () -> Unit, onEditVideo: (MediaItem) -> Unit) {
+private fun ViewerContent(viewModel: ViewerViewModel, onBack: () -> Unit, onEdit: (MediaItem) -> Unit) {
     val loaded by viewModel.loadedItems.collectAsStateWithLifecycle()
     val items = loaded
     if (items == null) {
@@ -218,10 +218,11 @@ private fun ViewerContent(viewModel: ViewerViewModel, onBack: () -> Unit, onEdit
                 onSelectIndex = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
                 item = current,
                 onShare = { shareMedia(context, listOf(current)) },
-                onEdit = if (current.isVideo) {
-                    { player.pause(); onEditVideo(current) }
-                } else {
+                // An edited copy of a GIF would lose its animation.
+                onEdit = if (current.isGif) {
                     null
+                } else {
+                    { player.pause(); onEdit(current) }
                 },
                 onFavorite = { viewModel.toggleFavorite(listOf(current)) },
                 onInfo = { showInfo = true },
@@ -365,7 +366,7 @@ private fun ViewerBottomBar(
     onSelectIndex: (Int) -> Unit,
     item: MediaItem,
     onShare: () -> Unit,
-    /** Null when the current item cannot be edited (photos, for now). */
+    /** Null when the current item cannot be edited. */
     onEdit: (() -> Unit)?,
     onFavorite: () -> Unit,
     onInfo: () -> Unit,

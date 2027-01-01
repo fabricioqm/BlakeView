@@ -178,8 +178,8 @@ android {
 
     defaultConfig {
         applicationId = "dev.blakeview"
-        versionCode = 16
-        versionName = "1.2.0"
+        versionCode = 19
+        versionName = "1.4.1"
         // The bundled FFmpeg decoders are native code: keep only real phone CPUs (64 and 32-bit ARM).
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
