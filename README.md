@@ -269,9 +269,12 @@ de subtítulos, las copias incompletas o alteradas y las direcciones que se rech
 - El giro va en pasos de 90°. No hay enderezado fino por grados.
 - Una foto editada pierde el brillo extra de las fotos «Ultra HDR», y se guarda en JPEG aunque fuera HEIC, WebP o RAW.
 
-## Licencias de terceros
+## Licencia
 
-NextLib, que incluye FFmpeg, tiene licencia GPL-3.0. La fuente Manrope tiene licencia SIL OFL 1.1
-([`licenses/Manrope-OFL.txt`](licenses/Manrope-OFL.txt)).
+BlakeView es software libre bajo la licencia **GPL-3.0** (ver [`LICENSE`](LICENSE)), la misma que NextLib (FFmpeg), que
+va incluida en la APK. Quien redistribuya la app o una versión modificada debe publicar también su código fuente.
+La fuente Manrope tiene licencia SIL OFL 1.1 ([`licenses/Manrope-OFL.txt`](licenses/Manrope-OFL.txt)).
+
+BlakeView es gratis: se descarga sin pagar desde [Releases](https://github.com/fabricioqm/BlakeView/releases/latest).
 
 BlakeView es gratis: se descarga sin pagar desde [Releases](https://github.com/fabricioqm/BlakeView/releases/latest).
